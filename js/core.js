@@ -15,8 +15,24 @@ B.today=()=>{const d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*10
 B.dayNum=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/864e5);
 
 /* guardado local (puede no existir: todo en try/catch) */
-B.get=(k,d)=>{try{const v=localStorage.getItem('bisturi.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}};
-B.set=(k,v)=>{try{localStorage.setItem('bisturi.'+k,JSON.stringify(v))}catch(e){}};
+// dato dañado: se aparta una copia (roto.*) y se avisa, en vez de pisarlo en silencio
+B.get=(k,d)=>{let v=null;try{v=localStorage.getItem('bisturi.'+k)}catch(e){return d}
+ if(v==null)return d;try{return JSON.parse(v)}catch(e){try{localStorage.setItem('bisturi.roto.'+k,v);localStorage.removeItem('bisturi.'+k)}catch(e2){}
+  setTimeout(()=>B.toast('Una parte de tu avance estaba dañada. Aparté una copia y seguí con lo demás.'));return d}};
+// devuelve si de verdad quedó guardado; si no, el aviso fijo se queda hasta que vuelva a funcionar
+B.set=(k,v)=>{let ok=true;try{localStorage.setItem('bisturi.'+k,JSON.stringify(v))}catch(e){ok=false}noGuarda(!ok);return ok};
+const noGuarda=x=>{let e=B.$('#nosave');if(!x){e?.remove();return}if(e)return;e=document.createElement('div');e.id='nosave';e.setAttribute('role','alert');
+ e.innerHTML='<span><b>Tu avance no se está guardando.</b> El navegador no deja escribir: puede ser falta de espacio o el modo incógnito.</span><button class="btn ghost sm" data-go="ajustes">Qué hacer</button>';document.body.append(e)};
+B.guarda=()=>{try{localStorage.setItem('bisturi.prueba','1');localStorage.removeItem('bisturi.prueba');return true}catch(e){return false}};
+/* versión de los datos: antes de que una versión nueva los adapte, queda una copia entera de los anteriores */
+B.VER=2;
+B.datos=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('bisturi.')&&!/^bisturi\.(roto\.|previa$|ver$)/.test(k))try{o[k.slice(8)]=JSON.parse(localStorage.getItem(k))}catch(e){}}}catch(e){}return o};
+if(B.get('ver',1)<B.VER){const o=B.datos(),hay=Object.keys(o).length;if(!hay||B.set('previa',{app:'bisturi',v:1,d:new Date().toISOString().slice(0,10),data:o}))B.set('ver',B.VER)}
+/* intentos con fecha: el mejor no alcanza para saber cómo está hoy */
+B.intento=(k,n,p)=>{const l=B.get('intentos',[]);l.push({k,n,p,d:Date.now()});B.set('intentos',l.slice(-400))};
+B.puntaje=(k,n,p)=>{B.intento(k,n,p);return B.set(k,Math.max(B.get(k,0),p))};
+B.ultimo=k=>B.get('intentos',[]).filter(x=>x.k===k).pop();
+B.hace=ms=>{const d=B.dayNum()-Math.floor((ms-new Date().getTimezoneOffset()*60000)/864e5);return d<=0?'hoy':d===1?'ayer':d<30?`hace ${d} días`:d<60?'hace un mes':`hace ${Math.floor(d/30)} meses`};
 /* progreso por módulo: 0..1 */
 B.prog=(k,v)=>{const p=B.get('prog',{});if(v!=null){p[k]=Math.max(p[k]||0,v);B.set('prog',p)}return p[k]||0};
 
@@ -32,6 +48,18 @@ B.PROTO0={uni:'',fluid:3,
   {id:'adr',n:'Adrenalina',r:'Paro (RCP), dosis baja',d:0.01,u:'mg/kg',c:1,ru:'IV'},
   {id:'ati',n:'Atipamezol',r:'Revierte la dexmedetomidina',d:0,u:'mitad del volumen de dexmedetomidina',c:5,ru:'IM'}],
  sut:{lig:'Absorbible sintética 3-0',alba:'Absorbible sintética 3-0',sc:'Absorbible sintética 3-0 o 4-0',piel:'Intradérmica absorbible 4-0'}};
+/* rango publicado de cada fármaco: sirve para avisar, no para elegir la dosis */
+B.RANGO={dex:{a:2.5,b:40,u:'µg/kg',ref:['AAFP','VASG'],t:'AAFP 2018 publica de 2,5 a 40 µg/kg según el uso y la combinación.'},
+ ket:{a:2,b:5,u:'mg/kg',ref:['AAFP','VASG'],t:'AAFP 2018 da de 2 a 3 mg/kg para sedación combinada. La mezcla DKT de esterilización usa más.'},
+ but:{a:0.1,b:0.5,u:'mg/kg',ref:['AAFP'],t:'AAFP 2018 publica de 0,1 a 0,5 mg/kg según el uso.'},
+ mel:{ref:['WSAVA'],t:'La dosis única inyectable cambia según el país y la ficha del producto. Confirmala en el prospecto.'},
+ atr:{a:0.01,b:0.04,u:'mg/kg',ref:['AAFP'],t:'AAFP 2018: 0,01 a 0,02 mg/kg en bradicardia con hipotensión, y 0,04 mg/kg en su tabla de emergencia.'},
+ adr:{a:0.01,b:0.01,u:'mg/kg',ref:['AAFP'],t:'AAFP 2018 indica 0,01 mg/kg como dosis baja inicial.'},
+ ati:{ref:['AAFP','ATI'],t:'La ficha europea para gatos usa la mitad del volumen de dexmedetomidina 0,5 mg/mL. AAFP 2018 publica del 25 al 50 % de ese volumen.'}};
+/* avisos de seguridad de una dosis; solo señalan, nunca aprueban */
+B.avisos=(d,w)=>{const r=B.RANGO[d.id],o=[];if(d.id!=='ati'){
+  if(r?.a!=null){const x=d.u===r.u?d.d:d.u==='mg/kg'?d.d*1000:d.d/1000;if(x<r.a||x>r.b)o.push(`${d.n}: ${B.num(d.d)} ${d.u} queda fuera del rango publicado (${B.num(r.a)} a ${B.num(r.b)} ${r.u}). Revisá la dosis y la unidad.`)}
+  const v=B.vol(d,w);if(v<0.05)o.push(`${d.n}: ${B.num(v,3)} mL es muy poco para medirlo bien. Consultá si se diluye y rotulá la nueva concentración.`);if(v>2)o.push(`${d.n}: ${B.num(v,2)} mL es mucho volumen para una gata. Revisá los datos.`)}return o};
 B.proto=()=>{const p=B.get('proto',null);return p&&p.drugs?p:JSON.parse(JSON.stringify(B.PROTO0))};
 B.drug=id=>B.proto().drugs.concat(B.proto().emerg||[]).find(d=>d.id===id);
 B.mg=(d,w)=>d.d*(d.u==='µg/kg'?0.001:1)*w;          // mg totales
@@ -69,24 +97,29 @@ const snap=()=>window.claude?.hot?.snapshot?.(()=>B.hot);
 B.saveHot=snap;
 
 /* navegación por #nombre */
-let cur=null;
+let cur=null,ya=false;
 const app=()=>B.$('#app');
 // siempre se ve cómo volver: a la unidad, si viniste de una; si no, a la sección
-const crumb=(r,pa)=>{const c=B.$('#crumb'),u=(pa==='practicar'||pa==='modelos')&&B.hot.from,to=u||pa;c.hidden=!pa;if(pa)c.innerHTML=`<button ${u==='qx'?'data-open="quirofano:seguir"':`data-go="${to}"`}>← Volver a ${u==='qx'?'la cirugía':u?'la unidad '+u.slice(1):B.esc(B.routes[to].title||'Inicio')}</button>`};
-B.open=(name,tab,from)=>{B.hot.tab=tab||null;B.hot.from=from||null;B.go(name)};
+const crumb=(r,pa)=>{const c=B.$('#crumb'),u=B.hot.para===r&&B.hot.from!==r&&!/^[ue]\d+$/.test(r)&&B.hot.from,to=u||pa;c.hidden=!to;if(to)c.innerHTML=`<button ${u==='qx'?'data-open="quirofano:seguir"':`data-go="${to}"`}>← Volver a ${u==='qx'?'la cirugía':/^u\d/.test(u)?'la unidad '+u.slice(1):/^e\d/.test(u)?'la etapa '+u.slice(1):B.esc(B.routes[to].title)}</button>`};
+const raiz=r=>B.routes[r].parent?raiz(B.routes[r].parent):r;
+B.open=(name,tab,from)=>{B.hot.tab=tab||null;B.hot.from=from||null;B.hot.para=name;B.go(name)};
 B.takeTab=()=>{const t=B.hot.tab;B.hot.tab=null;return t};
 B.go=name=>{if(location.hash.slice(1)===name)B.show(name);else location.hash=name};
 B.show=name=>{
  const r=B.routes[name]?name:'inicio';
- if(cur&&B.routes[cur]?.leave)try{B.routes[cur].leave()}catch(e){}
+ if(cur&&B.routes[cur]?.leave)try{B.routes[cur].leave()}catch(e){console.error('Al salir de '+cur,e)}
  cur=r;B.hot.route=r;snap();
- const pa=B.routes[r].parent;B.$$('header [data-go]').forEach(b=>{b.dataset.go===r||b.dataset.go===pa?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});crumb(r,pa);
+ const pa=B.routes[r].parent,rz=raiz(r);B.$$('header [data-go]').forEach(b=>{b.dataset.go===r||b.dataset.go===rz?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});crumb(r,pa);
  const m=app();m.innerHTML='';m.dataset.route=r;
  B.routes[r].render(m);
  document.title=(B.routes[r].title?B.routes[r].title+' · ':'')+'Bisturí';
- scrollTo({top:0});
+ scrollTo({top:0});if(ya){m.tabIndex=-1;m.focus({preventScroll:true})}ya=true;
 };
 B.current=()=>cur;
+/* al redibujar una pantalla, el teclado y el lector siguen en el mismo botón (o en el que ocupa su lugar) */
+const bots=()=>B.$$('#app button:not([disabled])');
+addEventListener('click',e=>{const b=e.target.closest?.('#app button');if(!b)return;const r=cur,i=bots().indexOf(b),d=b.id?'#'+CSS.escape(b.id):[...b.attributes].filter(a=>a.name.startsWith('data-')).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join('');
+ setTimeout(()=>{const a=document.activeElement;if(cur!==r||(a&&a!==document.body&&a!==b)||(b.isConnected&&!b.disabled))return;const l=bots();((d&&B.$('#app button'+d+':not([disabled])'))||l[Math.min(i,l.length-1)])?.focus({preventScroll:true})})},true);
 addEventListener('hashchange',()=>B.show(location.hash.slice(1)));
 document.addEventListener('click',e=>{
  const t=e.target.closest('[data-go],[data-open],[data-unveil]');if(!t)return;
@@ -94,6 +127,9 @@ document.addEventListener('click',e=>{
  if(t.dataset.go){e.preventDefault();B.open(t.dataset.go)}
  else{t.parentElement.classList.remove('veil');t.remove()}
 });
+/* tiempo de estudio: cuenta solo con la app a la vista y alguien tocándola en los últimos dos minutos */
+let toque=Date.now();['pointerdown','keydown','wheel','touchmove'].forEach(n=>addEventListener(n,()=>toque=Date.now(),{passive:true,capture:true}));
+setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-toque<12e4){const t=B.get('tiempo',{}),d=B.dayNum();t[d]=(t[d]||0)+15;B.set('tiempo',t)}},15000);
 B.boot=()=>{const start=d=>{B.hot=d&&typeof d==='object'?d:{};B.show(location.hash.slice(1)||B.hot.route||'inicio')};
  window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{})};
 })();

@@ -155,7 +155,7 @@ const pelusa={id:'pelusa',name:'Pelusa',title:'una gatita de 12 semanas',line:'1
   exp:'Las gatitas se recuperan muy rápido y la cirugía es corta. Las guías ASV la apoyan con protocolos adaptados.',ref:['ASV']},
  {id:'p-ayuno',f:0,t:'mc',q:'¿Qué ayuno indicás?',
   opts:[{x:'Comida hasta 1–2 horas antes (nunca más de 3–4 horas) y agua libre',ok:1},{x:'12 horas sin comida, como un adulto',ok:0,crit:1,why:'Una gatita en ayuno largo entra en hipoglucemia.'},{x:'Sin agua desde la noche anterior',ok:0,crit:1,why:'Deshidratación e hipoglucemia.'}],
-  exp:'Las gatitas tienen poca reserva de glucógeno.',ref:['AAHA','ASV']},
+  exp:'Las gatitas tienen poca reserva de glucógeno. AAHA 2020: menos de 8 semanas o de 2 kg, no más de 1 a 2 h sin comida y agua libre. ASV 2016: de 6 a 16 semanas, una comida pequeña de 2 a 4 h antes, nunca más de 4 h. Lo decide el veterinario responsable.',ref:['AAHA','ASV']},
  calc('p-dosis',1,P=>P.w,s=>`Calculá la premedicación para Pelusa (${N(s.P.w,1)} kg)`,'Respondé el volumen sin diluir. Fijate qué tan pequeño es.','Volúmenes así de pequeños son difíciles de medir con exactitud: por eso se diluyen o se usa una jeringa de insulina de 0,3 mL.'),
  {id:'p-diluir',f:1,t:'mc',q:'La dexmedetomidina te dio unos 0,04 mL. ¿Cómo medís eso bien?',
   opts:[{x:'Diluir (por ejemplo 1 en 10 con solución salina estéril) o usar una jeringa de insulina de 0,3 mL, y anotar la dilución',ok:1},{x:'Redondear a 0,1 mL',ok:0,crit:1,why:'Sería más del doble de la dosis.'},{x:'Calcularlo a ojo',ok:0,crit:1}],

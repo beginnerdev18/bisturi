@@ -4,22 +4,22 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bisturí</title>
-<meta name="claude:search" content="Curso práctico para estudiantes de veterinaria sobre la esterilización de gatas (ovariohisterectomía). Tiene ocho unidades con explicación, práctica y preguntas; quirófano interactivo, modelos 3D del abdomen del gato, suturas, tejidos en fotos reales, simulador de anestesia, casos clínicos, repaso espaciado y progreso. Estilo clínico en verde azulado con acentos coral.">
+<meta name="claude:search" content="Curso práctico para estudiantes de veterinaria sobre la esterilización de gatas (ovariohisterectomía). Tiene una paciente, Luna, en once etapas de la consulta a su casa; ocho unidades; quirófano interactivo, modelos 3D del abdomen del gato, suturas, tejidos en fotos reales, simulador de anestesia, casos clínicos, repaso espaciado y progreso. Estilo clínico claro, en verde quirúrgico y salvia.">
 <meta name="description" content="Curso práctico e interactivo para aprender a esterilizar gatas, con modelos 3D, quirófano, casos y repaso.">
-<meta name="theme-color" content="#08343a">
+<meta name="theme-color" content="#faf9f6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" href="fuentes/inter.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/ruta.css">
 </head>
 <body>
 <header><div class="bar">
-<button class="logo" data-go="inicio" aria-label="Bisturí, inicio"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 26 L20 10 l4 -2 l-2 4 L6 28z" fill="#fff"/><path d="M20 10 l6 -6" stroke="#ff5b3a" stroke-width="3" stroke-linecap="round"/></svg>Bisturí</button>
-<nav id="nav" aria-label="Secciones"><button data-go="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg><span>Inicio</span></button><button data-go="aprender"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14"/></svg><span>Aprender</span></button><button data-go="modelos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Modelos</span></button><button data-go="practicar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 14 10M14 10l5-6c2 3 1 6-2 9z"/></svg><span>Practicar</span></button><button data-go="repaso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg><span>Repasar</span></button><button data-go="progreso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg><span>Mi progreso</span></button></nav>
-<div class="util"><button data-go="ajustes">Ajustes</button><button data-go="ayuda">Ayuda</button></div>
+<button class="logo" data-go="inicio" aria-label="Bisturí, inicio"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 26 L20 10 l4 -2 l-2 4 L6 28z" fill="currentColor"/><path d="M20 10 l6 -6" stroke="#5bb5ac" stroke-width="3" stroke-linecap="round"/></svg>Bisturí</button>
+<nav id="nav" aria-label="Secciones"><button data-go="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20c0-5 12-3 12-8S6 9 6 4M6 20h.01M6 4h.01"/></svg><span>Mi ruta</span></button><button data-go="practicar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 14 10M14 10l5-6c2 3 1 6-2 9z"/></svg><span>Entrenar</span></button><button data-go="progreso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg><span>Mi progreso</span></button></nav>
+<div class="util"><button data-go="biblioteca">Biblioteca</button><button data-go="ajustes">Ajustes</button></div>
 </div></header>
 <div id="crumb" hidden></div>
 <main id="app"><p>Cargando Bisturí…</p></main>
@@ -27,6 +27,7 @@
 <script src="js/base.js"></script>
 <script src="js/caso-luna.js"></script>
 <script src="js/casos.js"></script>
+<script src="js/pacientes.js"></script>
 <script src="js/quiz.js"></script>
 <script src="js/quirofano.js"></script>
 <script src="js/modelos.js"></script>
@@ -37,6 +38,15 @@
 <script src="js/repaso.js"></script>
 <script src="js/ajustes.js"></script>
 <script src="js/aprender.js"></script>
+<script src="js/ruta.js"></script>
+<script src="js/ruta2.js"></script>
+<script src="js/ruta3.js"></script>
 <script src="js/main.js"></script>
+<script>
+// si con mala señal no llegó algún archivo: un reintento solo y, si vuelve a fallar, un aviso en vez de la pantalla en blanco
+addEventListener('load',()=>setTimeout(()=>{let v=0;const ok=window.B&&B.current&&B.current();try{v=+sessionStorage.getItem('reint')||0;sessionStorage.setItem('reint',ok?0:v+1)}catch(e){v=1}
+ if(ok)return;if(!v)return location.reload();
+ document.getElementById('app').innerHTML='<h1 class="pagehead">No terminó de cargar</h1><p>Faltó una parte de la app, casi siempre por mala señal. Tu avance sigue guardado.</p><p><button class="btn" onclick="location.reload()">Volver a intentar</button></p>'},1200));
+</script>
 </body>
 </html>

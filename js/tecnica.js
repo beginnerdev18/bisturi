@@ -99,7 +99,7 @@ function trScore(){const md=MODES[tr.mode],st=[...tr.st].sort((a,b)=>a[0][0]-b[0
   ['Perpendiculares a la herida',pct(skew,s=>s<=1),'sin torcerse más de 1 mm'],
   ['Separación pareja',pct(gaps,g=>g>=md.gap[0]-.5&&g<=md.gap[1]+.5),`entre ${B.num(Math.min(...gaps),1)} y ${B.num(Math.max(...gaps),1)} mm`],
   ['Extremos cerrados',pct(ends,e=>e<=md.gap[1]),'primer y último punto cerca de las puntas']];
- const tot=Math.round(r.reduce((a,x)=>a+x[1],0)/r.length);B.set('trBest',Math.max(B.get('trBest',0),tot));B.prog('tecnica',Math.max(B.prog('tecnica'),tot>=80?.5:.25));
+ const tot=Math.round(r.reduce((a,x)=>a+x[1],0)/r.length);B.puntaje('trBest','Entrenador de puntos',tot);B.prog('tecnica',Math.max(B.prog('tecnica'),tot>=80?.5:.25));
  const tip=r.filter(x=>x[1]<80).map(x=>x[0]);
  B.$('#trres').innerHTML=`<h2>${tot} %</h2><div class="pbars">${r.map(([n,v,d])=>`<div class="r"><span>${n}</span><div class="t"><i style="width:${v}%"></i></div><b>${v}</b></div><p class="mute" style="margin:-6px 0 4px">${d}</p>`).join('')}</div>${tip.length?`<div class="qmsg mid">Para mejorar: ${esc(tip.join(', ').toLowerCase())}.</div>`:'<div class="qmsg ok">¡Puntos parejos! Probá ahora el otro modo.</div>'}<p class="mute">Mejor puntaje: ${B.get('trBest',0)} %</p>`}
 

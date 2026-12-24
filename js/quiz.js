@@ -37,13 +37,13 @@ function ecg(){
 
 /* ---------- inicio de casos ---------- */
 function home(){
- const c=CS(),hist=B.get('hist',[]).filter(h=>(h.c||'luna')===c.id).slice(-4).reverse();
+ st.case='luna';const c=CS(),hist=B.get('hist',[]).filter(h=>(h.c||'luna')===c.id).slice(-4).reverse();
  const ids=Object.keys(B.CASES);
  if(!allowed(c).includes(st.tec))st.tec=allowed(c)[0];
- return `<h1 class="pagehead">Casos clínicos</h1><p class="sub">Cinco pacientes distintas. Luna es el caso completo, de la consulta al alta. Las otras cuatro cambian lo que tenés que decidir: celo, obesidad, preñez y una gatita. El peso y los análisis cambian en cada intento.</p>${pausado()}
- <div class="pgrid">${ids.map(k=>{const x=B.CASES[k];return `<button class="pcard" data-case="${k}" aria-pressed="${k===c.id}">
-  <span class="pvid"><video src="${x.video}" poster="${x.poster}" muted loop playsinline ${B.reduced?'':'autoplay'} preload="metadata"></video></span>
-  <b>${esc(x.name)}</b><span>${esc(x.line)}</span><em>${esc(x.tag)}</em></button>`}).join('')}</div>
+ return `<h1 class="pagehead">Casos clínicos</h1><p class="sub">Luna es el caso completo, de la consulta al alta. Las otras cuatro pacientes llegan más adelante; lo que ya hiciste con ellas sigue guardado.</p>${pausado()}
+ <div class="pgrid">${ids.map(k=>{const x=B.CASES[k];const ya=k==='luna';return `<button class="pcard" data-case="${k}" aria-pressed="${k===c.id}" ${ya?'':'disabled'}>
+  <span class="pvid"><video src="${x.video}" poster="${x.poster}" muted loop playsinline ${B.reduced||!ya?'':'autoplay'} preload="${ya?'metadata':'none'}"></video></span>
+  <b>${esc(x.name)}</b><span>${esc(x.line)}</span><em>${ya?esc(x.tag):'Próximamente'}</em></button>`}).join('')}</div>
  <p class="ai-note">Los retratos y sus videos son imágenes generadas con IA para ilustrar cada caso; no son pacientes reales.</p>
  <div class="setup"><section class="panel"><h2>${esc(c.name)}: ${esc(c.title)}</h2><p>${c.blurb}</p>
  <div class="lbl">Técnica quirúrgica</div><div class="choices">
@@ -54,7 +54,7 @@ function home(){
  <div class="acts"><button class="btn" id="start">Empezar con ${esc(c.name)}</button><span class="mute">${steps().length} pasos</span></div></section>
  <section class="panel"><h2>Qué vas a practicar</h2><ul class="bul">${c.learn.map(x=>`<li>${x}</li>`).join('')}</ul>
  <p class="mute">Los errores marcados como <b class="critag">crítico</b> valen el triple: son los que en un quirófano real ponen en riesgo a la paciente. Cada error se guarda solo en tus tarjetas de <a href="#repaso">Repasar</a>.</p>
- ${hist.length?`<div class="lbl">Tus últimos intentos</div><ul class="hist">${hist.map(r=>`<li><span>${r.d} · ${r.tec==='L'?'Línea media':'Flanco'} · ${r.mode==='exam'?'Examen':'Aprender'}${r.cr?` · ${r.cr} crítico${r.cr>1?'s':''}`:''}</span><b class="score">${r.p} %</b></li>`).join('')}</ul>`:''}</section></div>`;
+ ${hist.length?`<div class="lbl">Tus últimos intentos</div><ul class="hist">${hist.map(r=>`<li><span>${esc(r.d)} · ${r.tec==='L'?'Línea media':'Flanco'} · ${r.mode==='exam'?'Examen':'Aprender'}${r.cr?` · ${r.cr} crítico${r.cr>1?'s':''}`:''}</span><b class="score">${+r.p||0} %</b></li>`).join('')}</ul>`:''}</section></div>`;
 }
 
 /* ---------- caso en curso ---------- */
@@ -157,13 +157,13 @@ function results(){
  const crits=ids.filter(id=>st.ans[id]?.crit);
  const comps=st.q.filter(id=>get(id).comp===1).length;
  const R=88,L=2*Math.PI*R;
- const msg=crits.length?`${crits.length} error${crits.length>1?'es críticos':' crítico'}: repasalo antes de operar`:p>=90?'Excelente: dominás este caso':p>=75?'Muy bien. Repasá los errores y volvé a intentarlo':p>=60?'Vas bien, pero hay pasos clave por reforzar':'Toca repasar: usá el modo Aprender y leé las fuentes';
- return `<h1 class="pagehead">${esc(msg)}</h1><p class="sub">${esc(CS().name)} · ${st.tec==='L'?'Línea media ventral':'Flanco izquierdo'} · modo ${st.mode==='exam'?'Examen':'Aprender'} · ${ids.length} preguntas${comps?` · ${comps} complicaci${comps>1?'ones':'ón'} provocada${comps>1?'s':''}`:''}</p>
- <div class="res"><section class="panel"><svg class="ring" viewBox="0 0 200 200" aria-label="Nota ${p} por ciento"><circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--steel)" stroke-width="16"/><circle cx="100" cy="100" r="${R}" fill="none" stroke="${crits.length?'var(--bad)':'var(--acc)'}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${L*p/100} ${L}" transform="rotate(-90 100 100)"/><text x="100" y="112" text-anchor="middle" font-family="Sora" font-weight="700" font-size="44" fill="var(--ink)">${p}%</text></svg>
+ const msg=crits.length?`${crits.length} error${crits.length>1?'es críticos':' crítico'}: repasalo antes de operar`:p>=90?'Muy buen resultado en este caso':p>=75?'Buen resultado. Repasá los errores y volvé a intentarlo':p>=60?'Vas bien, pero hay pasos clave por reforzar':'Toca repasar: usá el modo Aprender y leé las fuentes';
+ return `<h1 class="pagehead">${esc(msg)}</h1><p class="sub">${esc(CS().name)} · ${st.tec==='L'?'Línea media ventral':'Flanco izquierdo'} · modo ${st.mode==='exam'?'Examen':'Aprender'} · ${ids.length} preguntas. Mide lo que decidiste acá, no tu preparación para operar${comps?` · ${comps} complicaci${comps>1?'ones':'ón'} provocada${comps>1?'s':''}`:''}</p>
+ <div class="res"><section class="panel"><svg class="ring" viewBox="0 0 200 200" aria-label="Nota ${p} por ciento"><circle cx="100" cy="100" r="${R}" fill="none" stroke="var(--steel)" stroke-width="16"/><circle cx="100" cy="100" r="${R}" fill="none" stroke="${crits.length?'var(--bad)':'var(--acc)'}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${L*p/100} ${L}" transform="rotate(-90 100 100)"/><text x="100" y="112" text-anchor="middle" font-family="Inter" font-weight="700" font-size="44" fill="var(--ink)">${p}%</text></svg>
  <div class="safety ${crits.length?'bad':'ok'}"><b>Seguridad de la paciente</b><span>${crits.length?`${crits.length} decisi${crits.length>1?'ones':'ón'} crítica${crits.length>1?'s':''} equivocada${crits.length>1?'s':''}. En la nota pesan el triple.`:'Ningún error crítico.'}</span></div>
  <div class="pbars">${byP.map(([n,v])=>`<div class="r"><span>${n}</span><div class="t"><i style="width:${v}%"></i></div><b>${v}%</b></div>`).join('')}</div>
- <div class="acts"><button class="btn" id="again">Repetir</button>${allowed(CS()).length>1?`<button class="btn ghost" id="other">Probar ${st.tec==='L'?'flanco':'línea media'}</button>`:''}<button class="btn ghost" id="report">Copiar informe para tu docente</button><button class="btn ghost" id="tocases">Otra paciente</button></div></section>
- <section class="panel"><h2>Repaso de errores (${errs.length})</h2>${errs.length?`<p class="mute">Ya están en tus tarjetas de <a href="#repaso">Repasar</a>.</p><div class="errs">${errs.map(s=>{const a=st.ans[s.id];return `<details><summary>${a?.crit?'<span class="critag">crítico</span> ':''}${s.comp===1?'⚠ ':''}${esc(val(s.q,st))} · ${Math.round((a?.sc??0)*100)} %</summary>${correctOf(s)}<p>${esc(val(s.exp,st))}</p>${B.refs(s.ref)}</details>`}).join('')}</div>`:'<p>No te equivocaste en nada. ¡Perfecto!</p>'}</section></div>`;
+ <div class="acts"><button class="btn" id="again">Repetir</button>${allowed(CS()).length>1?`<button class="btn ghost" id="other">Probar ${st.tec==='L'?'flanco':'línea media'}</button>`:''}<button class="btn ghost" id="report">Copiar informe para tu docente</button><button class="btn ghost" id="tocases">Volver a casos</button></div></section>
+ <section class="panel"><h2>Repaso de errores (${errs.length})</h2>${errs.length?`<p class="mute">Ya están en tus tarjetas de <a href="#repaso">Repasar</a>.</p><div class="errs">${errs.map(s=>{const a=st.ans[s.id];return `<details><summary>${a?.crit?'<span class="critag">crítico</span> ':''}${s.comp===1?'⚠ ':''}${esc(val(s.q,st))} · ${Math.round((a?.sc??0)*100)} %</summary>${correctOf(s)}<p>${esc(val(s.exp,st))}</p>${B.refs(s.ref)}</details>`}).join('')}</div>`:'<p>No tuviste errores en este intento.</p>'}</section></div>`;
 }
 function correctOf(s){
  if(s.t==='mc'||s.t==='multi')return `<p><b>Correcto:</b> ${val(s.opts,st).filter(o=>o.ok).map(o=>esc(val(o.x,st))).join(' · ')}</p>`;
@@ -219,7 +219,7 @@ function finish(){
  const ids=st.q.filter(id=>get(id).t!=='info');const w=id=>get(id).crit||st.ans[id]?.crit?3:1;const tw=ids.reduce((x,id)=>x+w(id),0);
  const p=Math.round(ids.reduce((x,id)=>x+(st.ans[id]?.sc??0)*w(id),0)/tw*100);
  const cr=ids.filter(id=>st.ans[id]?.crit).length;
- const h=B.get('hist',[]);h.push({c:st.case,d:new Date().toLocaleDateString('es',{day:'numeric',month:'short'}),tec:st.tec,mode:st.mode,p,cr});B.set('hist',h.slice(-40));
+ const h=B.get('hist',[]);h.push({c:st.case,d:new Date().toLocaleDateString('es',{day:'numeric',month:'short'}),tec:st.tec,mode:st.mode,p,cr});B.set('hist',h.slice(-40));B.intento('caso:'+st.case,'Caso de '+CS().name,p);
  const done=B.get('casesDone',{});done[st.case]=Math.max(done[st.case]||0,p);B.set('casesDone',done);
  B.prog('casos',Object.keys(done).length/Object.keys(B.CASES).length);
  B.set('quizrun',null);st.view='res';render();scrollTo({top:0});
@@ -258,5 +258,5 @@ document.addEventListener('input',e=>{if(B.current()!=='casos')return;
 B.routes.casos={title:'Casos clínicos',
  render(){const h=B.hot.quiz;st=Object.assign(fresh(),st||{},h&&!st?h:{});if(!B.CASES[st.case])st.case='luna';if(B.takeTab()==='seguir'&&run())st=Object.assign(fresh(),run());render()},
  leave(){cancelAnimationFrame(raf);if(st?.view==='res')st.view='home'}};
-B.quiz={start(c){st=Object.assign(fresh(),{case:c});B.go('casos')}};
+B.quiz={texto(id){const s=B.CASES.luna.S.find(x=>x.id===id);return s&&!s.rows&&s.t!=='hot'?[plain(val(s.q,st)),plain(correctOf(s))+' — '+plain(val(s.exp,st))]:null},start(c){st=Object.assign(fresh(),{case:c});B.go('casos')}};
 })();

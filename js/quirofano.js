@@ -212,6 +212,9 @@ pielc:{v:'cierre',tool:'porta',t:'Piel',x:'Cerrá la piel con un patrón intrad�
 tatuaje:{v:'cierre',tool:'tinta',t:'Tatuaje',x:'Marcá un pequeño tatuaje verde junto a la herida (al costado, no encima).',kind:'tap',
  act(g){const a=incA(),b=incB();const [d]=segD(g.p,a,b);if(d<10)return er('Al costado de la herida, no encima de ella.');if(d>50||g.p[1]<a[1]-20||g.p[1]>b[1]+20)return er('Pegado a la herida, para que se asocie con ella.');Q.s.cl.tat=g.p;return ok('Listo: cualquiera sabrá que está esterilizada.')},
  hint:()=>ghost([incA()[0]+25,(incA()[1]+incB()[1])/2]),demo:()=>[{type:"tap",p:[incA()[0]+25,(incA()[1]+incB()[1])/2]}]},
+tatuaje_f:{v:'cierre',kind:'choice',t:'Tatuaje',x:'Operaste por el flanco. ¿Dónde va el tatuaje verde que avisa que está esterilizada?',
+ opts:()=>[['En la línea media ventral, donde habría ido esa incisión',1],['Junto a la herida del flanco',0,'pos','Quien la examine después va a buscar la marca en el vientre. ASV 2016 la ubica ahí aunque la cirugía sea por el flanco.']],
+ done(){return 'Listo: queda donde otra persona la va a buscar.'}},
 /* ---- flanco ---- */
 triangulo:{v:'flanco',tool:'dedo',t:'El triángulo del flanco',x:'Palpá y tocá las tres referencias: la última costilla, la cresta ilíaca y el trocánter mayor.',kind:'tap',
  act(g){const p=g.p,m=Q.s.marks;const c=[['costilla',near(p,line(RIB[0],RIB[4],14))],['cresta',d2(p,CREST)],['trocánter',d2(p,TROCH)]].sort((a,b)=>a[1]-b[1])[0];
@@ -245,7 +248,7 @@ const mk=(id,side)=>Object.assign({id},S[id],side?{side}:{});
 function buildList(tec){
  const org=['seguir','susp','ventana','pinzas','ligar','cortar','revisar'],org2=['susp','ventana','pinzas','ligar','cortar','revisar'];
  const ap=tec==='L'?['marcas','piel','subcut','tentar','punz','ampliar','gancho']:['triangulo','piel_f','m1','m2','m3','gancho_f'];
- const cl=tec==='L'?['alba','sc','pielc','tatuaje']:['musc_c','sc','pielc','tatuaje'];
+ const cl=tec==='L'?['alba','sc','pielc','tatuaje']:['musc_c','sc','pielc','tatuaje_f'];
  return [...ap.map(i=>mk(i)),'INTEST',...org.map(i=>mk(i,1)),mk(tec==='L'?'contra':'contra_f'),...org2.map(i=>mk(i,2)),...['ancho','cuerpo_lig','cuerpo_pinza','cuerpo_corte','munon','pieza','conteo'].map(i=>mk(i)),...cl.map(i=>mk(i))];
 }
 
@@ -445,10 +448,11 @@ function hud(){
  h.innerHTML=`<div class="qstep"><span>Paso ${Q.i+1} de ${n}${st.side?` · ovario ${Q.side===1?'izquierdo':'derecho'}`:''}</span><span>${CASOS[Q.caso].n}</span></div>
  <h2>${esc(st.t)}</h2><p>${esc(x)}</p>${B.terms(st.t+' '+x)}
  ${st.kind==='choice'?`<div class="opts">${st.opts().map((o,i)=>`<button class="opt" data-ch="${i}"><span class="k">${'AB'[i]}</span><span>${esc(o[0])}</span></button>`).join('')}</div>`:''}
+ ${B.ANAT[st.id]?`<details class="wk anat"><summary>Qué estructura es</summary><p>${B.ANAT[st.id][0]}</p>${B.refs(B.ANAT[st.id][2])}</details>`:''}
  ${Q.diff==='guiado'&&need1.length?`<p class="needt">Instrumento: <b>${need1.map(t=>TN[t]).join(' o ')}</b></p>`:''}
  ${st.kind==='taps'?`<div class="acts"><button class="btn" id="qfin">Listo</button><button class="btn ghost" id="qundo">Quitar el último</button></div>`:''}
  ${Q.msg?`<div class="qmsg ${Q.msg.ok?'ok':Q.msg.warn?'mid':'bad'}" role="status">${Q.msg.sev==='crit'?'<b>Error crítico.</b> ':''}${esc(Q.msg.m)}</div>`:''}
- <div class="qmon"><canvas id="qecg" width="300" height="60" aria-hidden="true"></canvas><div class="qv"><span>FC<b class="${Q.vit.hr>200?'al':''}">${Math.round(Q.vit.hr)}</b></span><span>SpO₂<b>${Q.vit.sp}</b></span><span>EtCO₂<b>${Q.vit.co}</b></span><span>T °C<b>${B.num(Q.vit.t,1)}</b></span></div></div>
+ <div class="qmon"><canvas id="qecg" width="300" height="60" aria-hidden="true"></canvas><div class="qv"><span>FC<b class="${Q.vit.hr>180||Q.vit.hr<100?'al':''}">${Math.round(Q.vit.hr)}</b></span><span>SpO₂<b>${Q.vit.sp}</b></span><span>EtCO₂<b>${Q.vit.co}</b></span><span>T °C<b>${B.num(Q.vit.t,1)}</b></span></div></div>
  <div class="acts">${st.kind!=='choice'?`<button class="btn ghost" id="qdemo">Ver cómo se hace</button>`:''}<button class="btn ghost" data-open="modelo:${st.side?'dig.15':st.v==='organ'?'dig.11':Q.tec==='L'?'esq.8':'esq.7'}" data-from="qx">Ubicarme en 3D</button><span class="sp"></span><span class="mute">Puntaje ${Q.pts}</span><button class="btn ghost" id="qmenu">Pausar</button></div>`;
  startEcg();
 }
@@ -456,10 +460,10 @@ function debrief(){
  const by=c=>Q.err.filter(e=>e.cat===c).length,crit=Q.err.filter(e=>e.sev==='crit');
  const min=Math.round((Date.now()-Q.t0)/60000);
  const row=(n,v,max)=>`<div class="r"><span>${n}</span><div class="t"><i style="width:${Math.max(0,100-v*100/max)}%"></i></div><b>${v}</b></div>`;
- return `<h2>${crit.length?`${crit.length} error${crit.length>1?'es críticos':' crítico'}`:Q.pts>=85?'¡Cirugía terminada con muy buena técnica!':'Cirugía terminada'}</h2>
+ return `<h2>${crit.length?`${crit.length} error${crit.length>1?'es críticos':' crítico'}`:Q.pts>=85?'Cirugía terminada con pocos errores':'Cirugía terminada'}</h2>
  <div class="stat"><div><b>${Q.pts}</b><span>puntaje</span></div><div><b>${min} min</b><span>tiempo</span></div><div><b>${Q.err.length}</b><span>errores</span></div><div><b>${Q.help}</b><span>ayudas</span></div></div>
  <h3 class="ckh">Errores por tipo</h3><div class="pbars" style="margin-top:6px">${row('Precisión',by('pos'),6)}${row('Respeto del tejido',by('tej'),3)}${row('Instrumental',by('tool'),5)}${row('Seguridad',by('seg')+by('crit'),2)}</div>
- ${Q.err.length?`<div class="errs">${Q.err.map(e=>`<details><summary>${e.sev==='crit'?'<span class="critag">crítico</span> ':''}${esc(e.st)}</summary><p>${esc(e.m)}</p></details>`).join('')}</div>`:(Q.help?`<p>Sin errores, con ${Q.help} ${Q.help===1?'ayuda':'ayudas'}. El próximo paso es hacerla sin «Ver cómo se hace».</p>`:'<p>Sin errores ni ayudas. ¡Impecable!</p>')}
+ ${Q.err.length?`<div class="errs">${Q.err.map(e=>`<details><summary>${e.sev==='crit'?'<span class="critag">crítico</span> ':''}${esc(e.st)}</summary><p>${esc(e.m)}</p></details>`).join('')}</div>`:(Q.help?`<p>Sin errores, con ${Q.help} ${Q.help===1?'ayuda':'ayudas'}. El próximo paso es hacerla sin «Ver cómo se hace».</p>`:'<p>Sin errores ni ayudas. Mide la secuencia y las decisiones: la destreza de las manos se aprende con práctica supervisada.</p>')}
  <div class="acts"><button class="btn" id="qagain">Operar de nuevo</button><button class="btn ghost" id="qmenu">Cambiar técnica o paciente</button><button class="btn ghost" data-go="tecnica">Practicar nudos y suturas</button></div>`;
 }
 
@@ -501,7 +505,7 @@ function choose(i){
 }
 function finish(){
  B.set('qxrun',null);Q.fin=true;Q.i=Q.list.length-1;
- const k=Q.tec==='L'?'qxL':'qxF';const best=B.get(k,0);B.set(k,Math.max(best,Q.pts));
+ const k=Q.tec==='L'?'qxL':'qxF';B.puntaje(k,'Quirófano, '+(Q.tec==='L'?'línea media':'flanco'),Q.pts);
  B.prog('quirofano',((B.get('qxL',0)?1:0)+(B.get('qxF',0)?1:0))/2);
 }
 async function demo(){
@@ -549,11 +553,11 @@ function tray(){const t=B.$('#qtray');if(!t)return;t.innerHTML=TOOLS.map((id,i)=
 /* ---------- pantalla ---------- */
 function menu(m){
  const run=saved();
- const last=B.hot.qx||{tec:'L',diff:'guiado',caso:'luna'};
+ const last={tec:'L',diff:'guiado',...B.hot.qx,caso:'luna'};
  m.innerHTML=`<h1 class="pagehead">Quirófano</h1><p class="sub">Acá la cirugía se hace con las manos: elegís el instrumento de la bandeja y actuás sobre el campo. Tocá para pinzar o ligar; arrastrá para cortar, separar o traccionar. El campo reacciona: si cortás mal, sangra; si cortás las fibras, te lo dice.</p>
  ${run?`<div class="nextbar"><div><p class="kick">Cirugía en pausa</p><b>${CASOS[run.caso].n}, paso ${run.i+1} de ${run.list.length}</b></div><button class="btn" id="qseg">Seguir</button></div>`:''}<div class="setup"><section class="panel"><h2>Preparar la cirugía</h2>
  <div class="lbl">Técnica</div><div class="choices"><button class="choice" data-qt="L" aria-pressed="${last.tec==='L'}"><b>Línea media ventral</b><small>Referencias, piel, línea alba, gancho de Snook en un corte transversal.</small></button><button class="choice" data-qt="F" aria-pressed="${last.tec==='F'}"><b>Flanco izquierdo</b><small>Triángulo del flanco y separación de las tres capas musculares según sus fibras.</small></button></div>
- <div class="lbl">Paciente</div><div class="choices">${Object.entries(CASOS).map(([k,c])=>`<button class="choice" data-qc="${k}" aria-pressed="${last.caso===k}"><b>${c.n}</b><small>${k==='luna'?'Sana, tejidos normales.':k==='canela'?'Vasos grandes y tejidos friables: hay que ligar el ligamento ancho.':'Grasa en el pedículo y en la membrana; solo línea media.'}</small></button>`).join('')}</div>
+ <div class="lbl">Paciente</div><div class="choices">${Object.entries(CASOS).map(([k,c])=>`<button class="choice" data-qc="${k}" aria-pressed="${last.caso===k}" ${k==='luna'?'':'disabled'}><b>${c.n}</b><small>${k==='luna'?'Sana, tejidos normales.':'Próximamente. '+(k==='canela'?'Vasos grandes y tejidos friables: hay que ligar el ligamento ancho.':'Grasa en el pedículo y en la membrana; solo línea media.')}</small></button>`).join('')}</div>
  <div class="lbl">Dificultad</div><div class="choices"><button class="choice" data-qd="guiado" aria-pressed="${last.diff==='guiado'}"><b>Guiada</b><small>Te marca dónde actuar y qué instrumento usar.</small></button><button class="choice" data-qd="real" aria-pressed="${last.diff==='real'}"><b>Realista</b><small>Sin marcas. Pueden salir intestino, sangrados o una gasa perdida.</small></button></div>
  <div class="acts"><button class="btn" id="qgo">Empezar la cirugía</button></div></section>
  <section class="panel"><h2>Cómo se opera acá</h2><ul class="bul"><li>Elegí el instrumento en la bandeja (o con las teclas 1 a 0).</li><li><b>Tocá</b> para tomar, pinzar, ligar o marcar.</li><li><b>Arrastrá</b> para cortar, separar, seguir el cuerno o traccionar. La dirección y la velocidad cuentan: un tirón brusco desgarra.</li><li>Si te trabás, «Ver cómo se hace» muestra el gesto correcto (descuenta 2 puntos).</li><li>El monitor reacciona: sangrados y tracciones suben la frecuencia cardiaca.</li></ul>

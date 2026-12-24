@@ -15,10 +15,20 @@ ACRS:{t:'Alley Cat Rescue. Guía de gatos comunitarios, cap. 14: técnica de fla
 FGS:{t:'Evangelista M.C. et al. (2019). Feline Grimace Scale: escala de dolor por expresión facial. Scientific Reports 9:19128.',u:'https://www.felinegrimacescale.com/'},
 WSAVA:{t:'WSAVA (2022). Guías globales para el manejo del dolor.',u:'https://wsava.org/global-guidelines/global-pain-council-guidelines/'},
 FOSSUM:{t:'Fossum T.W. Cirugía en pequeños animales (5.ª ed.), capítulo de cirugía del aparato reproductor.',u:''},
+ATI:{t:'Ficha técnica europea de atipamezol 5 mg/mL para perros y gatos: en gatos, mitad del volumen de dexmedetomidina 0,5 mg/mL.',u:''},
+ACVAA:{t:'Bailey K. et al. (2025). Guías de monitoreo anestésico para perros y gatos del Colegio Americano de Anestesia Veterinaria. Vet Anaesth Analg.',u:'https://doi.org/10.1016/j.vaa.2025.03.015'},
+TPR:{t:'ASPCApro. Temperatura, pulso y respiración normales de perros y gatos.',u:'https://www.aspcapro.org/sites/default/files/NormalTPRDogsCatsPoster.pdf'},
+VCA:{t:'VCA (2025). Indicaciones para gatos después de una cirugía.',u:'https://vcahospitals.com/know-your-pet/post-operative-instructions-in-cats'},
+VCAH:{t:'VCA (2025). Cuidado de la herida quirúrgica en gatos.',u:'https://vcahospitals.com/know-your-pet/care-of-surgical-incisions-in-cats'},
+ASPCA:{t:'ASPCA. Hoja de cuidados después de la esterilización.',u:'https://www.aspca.org/sites/default/files/post-discharge-instructions-la.pdf'},
+OSPCA:{t:'Ontario SPCA. Cuidados después de la cirugía.',u:'https://ontariospca.ca/postoperative-care/'},
+PETMD:{t:'Kearley M. (2024). Cuidados de una gata esterilizada. PetMD.',u:'https://www.petmd.com/cat/general-health/spayed-cat-aftercare'},
+FDA:{t:'FDA (2022). Analgésicos en mascotas: qué es seguro y qué no.',u:'https://www.fda.gov/animal-veterinary/animal-health-literacy/get-facts-about-pain-relievers-pets'},
 CORNELL:{t:'Cornell (2024). Las cirugías simuladas mejoran la confianza de los estudiantes y los resultados en los animales.',u:'https://www.vet.cornell.edu/about-us/news/20240125/simulated-surgeries-boost-student-confidence-animal-outcomes'}
 };
 const PHOTOS={
 gassed:{src:'img/Cat_gassed.jpg',cap:'Inducción con máscara. Foto: Bill Rhodes, CC BY 2.0, Wikimedia Commons.'},
+herida:{src:'img/cicatriz.jpg',cap:'Herida de esterilización en una gata, días después. Foto: Bill Rhodes, CC BY 2.0, Wikimedia Commons.'},
 intub:{src:'img/Intubated_Cat.jpg',cap:'Gata intubada para esterilización. Foto: Bill Rhodes, CC BY 2.0, Wikimedia Commons.'},
 intub2:{src:'img/Intubated_cat_2.jpg',cap:'Paciente intubada y monitoreada. Foto: Bill Rhodes, CC BY 2.0, Wikimedia Commons.'},
 pos:{src:'img/CatSurgery1.jpg',cap:'Paciente sujetada en la mesa antes de la cirugía. Foto: Roquex, CC0, Wikimedia Commons.'},

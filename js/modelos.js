@@ -58,7 +58,7 @@ function info(){const p=B.$('#orinfo');if(!p||qz)return;const x=d.p?.[cur];p.inn
 /* preguntas: la cámara va al punto, sin nombre, y hay que decir qué es */
 function pregunta(){const p=B.$('#orinfo'),i=qz.l[qz.i];B.$('.orlist').hidden=true;
  if(i==null){const n=qz.ok,t=qz.l.length;qz=null;cur=-1;api?.showAnnotationTooltips();B.prog('atlas',n/t);B.$('.orlist').hidden=false;info();p.insertAdjacentHTML('afterbegin',`<div class="qmsg ${n>=7?'ok':'mid'}"><b>${n} de ${t}.</b> ${n>=7?'Muy bien: te ubicás en el abdomen.':'Las que fallaste ya están en Repasar. Mirá los puntos y volvé a intentar.'}</div>`);return}
- const op=B.shuffle([i,...B.shuffle(d.p.map((x,k)=>k).filter(k=>k!==i)).map(x=>x[0]).slice(0,3)]).map(x=>x[0]);cur=i;api?.gotoAnnotation(i);
+ const op=B.shuffle([i,...B.shuffle(d.p.map((x,k)=>k).filter(k=>k!==i)).map(x=>x[0]).slice(0,3)]).map(x=>x[0]);cur=i;api?.gotoAnnotation(i);ver();
  p.innerHTML=`<div class="qstep"><span>Pregunta ${qz.i+1} de ${qz.l.length}</span><span>${qz.ok} aciertos</span></div><h2>¿Qué es el punto ${i+1}?</h2><p class="mute">Podés girar el modelo antes de contestar.</p><div class="opts">${op.map((k,n)=>`<button class="opt" data-oq="${k}"><span class="k">${'ABCD'[n]}</span><span>${esc(d.p[k][0])}</span></button>`).join('')}</div><div id="orfb"></div>`}
 function responde(k){const i=qz.l[qz.i],x=d.p[i],ok=k===i;if(ok)qz.ok++;else B.addCard('m3:'+i,`En el abdomen: ¿dónde está y qué hace ${x[0].toLowerCase()}?`,[x[1],x[2]].filter(Boolean).join(' '),'Órganos en 3D');
  B.$$('[data-oq]').forEach(b=>{b.disabled=true;if(+b.dataset.oq===i)b.classList.add('ok');else if(+b.dataset.oq===k)b.classList.add('bad')});qz.i++;
@@ -66,7 +66,10 @@ function responde(k){const i=qz.l[qz.i],x=d.p[i],ok=k===i;if(ok)qz.ok++;else B.a
 function msg(t,s,retry){const e=B.$('#ormsg');if(!e)return;e.hidden=!t;if(t)e.innerHTML=`<b>${t}</b><span>${s}</span><div class="acts">${retry?'<button class="btn" id="orgo">Probar de nuevo</button>':''}<a class="btn ghost" href="${page(d)}" target="_blank" rel="noopener">Abrir en Sketchfab</a>${retry&&d.cx?esquema():''}</div>`}
 function falla(){clearTimeout(tm);const f=B.$('#orfr');if(f)f.hidden=true;const [t,x]=!navigator.onLine?['No hay internet','El modelo se carga desde Sketchfab. Conectate y probá de nuevo.']:!window.Sketchfab?['Acá no se puede abrir el modelo','No es tu internet: esta versión de prueba no deja cargar visores de otras páginas. Mientras tanto, abrilo en Sketchfab.']:['El modelo no terminó de cargar','Puede ser una conexión lenta. Probá de nuevo o abrilo en Sketchfab.'];msg(t,x,true)}
 const script=()=>window.Sketchfab?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src=API;s.onload=ok;s.onerror=no;document.head.append(s)});
-async function abrir(){msg('Cargando el modelo','La primera vez puede tardar un minuto o más. Mientras tanto podés leer la guía.');clearTimeout(tm);
+// en el teléfono la lista queda debajo: al elegir, vuelve a mostrar el modelo
+const ver=()=>{const e=B.$('.orbox');if(e&&e.getBoundingClientRect().top<60)e.scrollIntoView({block:'start',behavior:B.reduced?'auto':'smooth'})};
+async function abrir(){if(!navigator.onLine){falla();return}
+ msg('Cargando el modelo','La primera vez puede tardar un minuto o más. Mientras tanto podés leer la guía.');clearTimeout(tm);
  try{await script()}catch(e){falla();return}
  const f=B.$('#orfr');if(!f)return;f.hidden=false;tm=setTimeout(falla,150000);
  new window.Sketchfab('1.12.1',f).init(d.u,{autostart:1,ui_theme:'dark',ui_annotations:0,dnt:1,success(a){a.start();a.addEventListener('viewerready',()=>{if(B.$('#orfr')!==f)return;clearTimeout(tm);api=a;f.hidden=false;msg('');info();if(cur>=0)a.gotoAnnotation(cur);
@@ -78,5 +81,5 @@ B.routes.modelo={title:'Modelo 3D',parent:'modelos',render(m){qz=null;const [id,
  <p class="warn-note">${d.p?'Los carteles dentro del visor están en otro idioma; la guía en español es de Bisturí. ':''}Modelo: <a href="${page(d)}" target="_blank" rel="noopener">${esc(d.o)}</a>, de ${esc(d.by)}. ${d.lic?`Licencia ${d.lic}.`:'Derechos reservados por su autor; se muestra con el visor oficial de Sketchfab.'}</p>
  <h2 class="sec">Los de esta cirugía</h2><div class="m3row">${M.filter(x=>x!==d&&x.cx).map(tile).join('')}</div>`;info();if(pt)abrir()},
  leave(){clearTimeout(tm);api=null}};
-document.addEventListener('click',e=>{if(B.current()!=='modelo')return;const b=e.target.closest('button');if(!b)return;if(b.id==='orgo')abrir();else if(b.id==='orquiz'){qz={l:B.shuffle(d.p.map((x,i)=>i)).map(x=>x[0]).slice(0,10),i:0,ok:0};api.hideAnnotationTooltips();pregunta()}else if(b.dataset.oq)responde(+b.dataset.oq);else if(b.id==='orsig')pregunta();else if(b.dataset.or){cur=+b.dataset.or;info();api?.gotoAnnotation(cur)}});
+document.addEventListener('click',e=>{if(B.current()!=='modelo')return;const b=e.target.closest('button');if(!b)return;if(b.id==='orgo')abrir();else if(b.id==='orquiz'){qz={l:B.shuffle(d.p.map((x,i)=>i)).map(x=>x[0]).slice(0,10),i:0,ok:0};api.hideAnnotationTooltips();pregunta()}else if(b.dataset.oq)responde(+b.dataset.oq);else if(b.id==='orsig')pregunta();else if(b.dataset.or){cur=+b.dataset.or;info();api?.gotoAnnotation(cur);ver()}});
 })();

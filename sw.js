@@ -1,6 +1,6 @@
 /* Primero la red, así siempre se ve la última versión; sin internet, la copia guardada.
    shortcut: los audios y videos no se guardan (4,5 MB); agregarlos si hace falta la narración sin internet. */
-const C='bisturi-1';
+const C='bisturi-2';
 const F=['./','manifest.webmanifest','css/base.css','css/app.css','vendor/three.min.js',
  ...['core','base','caso-luna','casos','quiz','quirofano','modelos','atlas3d','tecnica','tejidos','roles','repaso','ajustes','aprender','main'].map(x=>`js/${x}.js`),
  ...['CatSurgery','CatSurgery1','CatSurgery2','CatSurgery3','Cat_gassed','Intubated_Cat','Intubated_cat_2','Kastration-katze','Kastrierhaken','Spay_1','cicatriz','grip_lapiz','grip_palma','grip_porta','nudo_a','nudo_b','porta','tatuaje'].map(x=>`img/${x}.jpg`),

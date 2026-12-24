@@ -73,7 +73,7 @@ document.addEventListener('click',e=>{if(B.current()!=='tejidos')return;const t=
  if(t.dataset.spot){const list=tab==='kast'?KAST:SPAY,it=list.find(x=>x[0]===t.dataset.spot);B.$$('.spot').forEach(s=>s.classList.toggle('on',s===t));B.$('#spotinfo').innerHTML=`<h3>${esc(it[1])}</h3><p>${esc(it[2])}</p>`;return}
  if(t.dataset.hk){B.hot.hookAns=t.dataset.hk;B.set('tej:hook',t.dataset.hk==='cuerno'?100:B.get('tej:hook',0));progress();render();B.$('.hookhs')?.classList.remove('veil');B.$('.hookhs .veilbtn')?.remove();return}
  if(t.id==='hkagain'){B.hot.hookAns=null;render();return}
- if(t.dataset.dq){dq.ans=t.dataset.dq;if(dq.ans===dq.list[dq.i])dq.ok++;else B.addCard('tej:'+dq.list[dq.i],'¿Cómo reconocés: '+TIS[dq.list[dq.i]].n.toLowerCase()+'?',TIS[dq.list[dq.i]].why,'Tejidos');render();return}
+ if(t.dataset.dq){dq.ans=t.dataset.dq;if(dq.ans===dq.list[dq.i]){dq.ok++;B.acierto('tej:'+dq.ans)}else B.addCard('tej:'+dq.list[dq.i],'¿Cómo reconocés: '+TIS[dq.list[dq.i]].n.toLowerCase()+'?',TIS[dq.list[dq.i]].why,'Tejidos',[TIS[dq.ans].n,TIS[dq.list[dq.i]].n,TIS[dq.list[dq.i]].why]);render();return}
  if(t.id==='dqnext'){dq.i++;dq.ans=null;dq.opts=null;render();return}
  if(t.id==='dqagain'){dq=null;render();return}
 });
@@ -81,7 +81,7 @@ document.addEventListener('click',e=>{if(B.current()!=='tejidos')return;const t=
 document.addEventListener('pointerdown',e=>{if(B.current()!=='tejidos'||mode!=='examen'||!ex||ex.i>=ex.list.length)return;const hs=e.target.closest('.hs');if(!hs||hs.classList.contains('veil')||ex.wait)return;ex.wait=1;
  const r=hs.querySelector('img').getBoundingClientRect(),p=[(e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100];
  const list=ex.key==='anat'?KAST:SPAY,want=list.find(x=>x[0]===ex.list[ex.i]),hit=list.filter(x=>inside(p,x[3])).sort((a,b)=>area(a[3])-area(b[3]))[0];
- const ok=hit&&hit[0]===want[0];if(ok)ex.ok++;else B.addCard('tejf:'+want[0],'En la foto, ¿cómo reconocés: '+want[1].toLowerCase()+'?',want[2],'Tejidos');
+ const ok=hit&&hit[0]===want[0];if(ok){ex.ok++;B.acierto('tejf:'+want[0])}else B.addCard('tejf:'+want[0],'En la foto, ¿cómo reconocés: '+want[1].toLowerCase()+'?',want[2],'Tejidos',[hit?hit[1]:'Una zona sin estructura marcada',want[1],want[2]]);
  const fb=B.$('#exfb');hs.querySelectorAll('.spot.flash').forEach(s=>s.remove());const s=document.createElement('i');s.className='spot on flash';s.style.cssText=box(want[3]);hs.appendChild(s);
  fb.innerHTML=`<div class="qmsg ${ok?'ok':'bad'}">${ok?'¡Sí!':hit?`Eso es: ${esc(hit[1])}.`:'Ahí no hay una estructura marcada.'} ${ok?'':`Lo que buscabas está resaltado.`}</div>`;
  ex.i++;const q=ex;setTimeout(()=>{if(ex!==q)return;q.wait=0;s.remove();B.$('#tinfo').innerHTML=examPanel()},ok?800:2000)});

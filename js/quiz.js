@@ -165,6 +165,13 @@ function results(){
  <div class="acts"><button class="btn" id="again">Repetir</button>${allowed(CS()).length>1?`<button class="btn ghost" id="other">Probar ${st.tec==='L'?'flanco':'línea media'}</button>`:''}<button class="btn ghost" id="report">Copiar informe para tu docente</button><button class="btn ghost" id="tocases">Volver a casos</button></div></section>
  <section class="panel"><h2>Repaso de errores (${errs.length})</h2>${errs.length?`<p class="mute">Ya están en tus tarjetas de <a href="#repaso">Repasar</a>.</p><div class="errs">${errs.map(s=>{const a=st.ans[s.id];return `<details><summary>${a?.crit?'<span class="critag">crítico</span> ':''}${s.comp===1?'⚠ ':''}${esc(val(s.q,st))} · ${Math.round((a?.sc??0)*100)} %</summary>${correctOf(s)}<p>${esc(val(s.exp,st))}</p>${B.refs(s.ref)}</details>`}).join('')}</div>`:'<p>No tuviste errores en este intento.</p>'}</section></div>`;
 }
+// lo que respondió, en palabras, para el registro de errores
+function respOf(s){const x=st.sel;
+ if(s.t==='mc'||s.t==='multi')return [].concat(x).map(i=>val(val(s.opts,st)[i].x,st)).join(' · ');
+ if(s.t==='order')return x.map((v,i)=>`${i+1}. ${s.items[v]}`).join(' · ');
+ if(s.t==='calc')return val(s.rows,st).map((r,k)=>`${r.l}: ${x?.[k]||'vacío'}`).join(' · ');
+ if(s.t==='hot')return 'Zona '+x.toUpperCase();
+ return x.map(i=>B.T[i][0]).join(', ')}
 function correctOf(s){
  if(s.t==='mc'||s.t==='multi')return `<p><b>Correcto:</b> ${val(s.opts,st).filter(o=>o.ok).map(o=>esc(val(o.x,st))).join(' · ')}</p>`;
  if(s.t==='order')return `<ol>${s.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`;
@@ -204,7 +211,8 @@ function check(){
  if(st.sel==null||(Array.isArray(st.sel)&&!st.sel.length&&s.t!=='order')){B.toast('Primero elegí una respuesta.');return}
  const sc=grade(s);const first=!st.ans[s.id];
  if(first){st.ans[s.id]={sc,resp:st.sel,crit:isCrit(s,sc)};
-  if(sc<1)B.addCard(`err:${st.case}:${s.id}`,plain(val(s.q,st)),plain(correctOf(s))+' — '+plain(val(s.exp,st)),CS().name);
+  const eid=`err:${st.case}:${s.id}`,bien=plain(correctOf(s));
+  if(sc<1)B.addCard(eid,plain(val(s.q,st)),bien+' — '+plain(val(s.exp,st)),CS().name,[plain(respOf(s)),bien,plain(val(s.exp,st))]);else B.acierto(eid);
   if(sc<1&&typeof s.comp==='string'){const c=CS().C?.[s.comp];if(c&&!st.q.includes(c.id)){if(c.end)st.q.push(c.id);else st.q.splice(st.i+1,0,c.id)}}}
  st.ans[s.id].last=sc;
  st.done=true;

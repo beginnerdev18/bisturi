@@ -3,8 +3,8 @@
 const B=window.B;
 B.fecha=ms=>new Date(ms).toLocaleDateString('es',{day:'numeric',month:'short'});
 B.PACIENTES={luna:{id:'luna',n:'Luna',foto:'media/luna.jpg',act:1,especie:'Felina',raza:'Doméstica de pelo corto',edad:'7 meses',sexo:'Hembra entera',peso:'3,2 kg',cc:'5 de 9',
-  motivo:'Esterilización electiva',ant:['Triple felina y rabia al día','Desparasitada hace un mes','Sin cirugías ni anestesias anteriores','Vive dentro de la casa']}};
-['canela','mora','nube','pelusa'].forEach(k=>{const c=B.CASES[k];B.PACIENTES[k]={id:k,n:c.name,foto:c.poster,especie:'Felina',sexo:'Hembra entera',linea:c.line,act:0}});
+  motivo:'Esterilización electiva',ant:['Triple felina y rabia al día','Desparasitada hace un mes','Sin cirugías ni anestesias anteriores','Vive dentro de la casa'],riesgos:['Es chica: pierde calor rápido','La laringe de los gatos se irrita con facilidad al intubar','Se asusta con extraños, y el estrés altera sus signos']}};
+['canela','mora','nube','pelusa'].forEach(k=>{const c=B.CASES[k];B.PACIENTES[k]={id:k,n:c.name,foto:c.poster,especie:'Felina',raza:'Doméstica',edad:c.line.split(' · ')[0],sexo:'Hembra entera',linea:c.line,act:0}});
 
 /* pac = {luna:{ses:[{id,ini,fin,et:{1:{p,d}},d:{…datos de cada etapa}}]}} */
 const nueva=n=>({id:n,ini:Date.now(),fin:null,et:{},d:{}});

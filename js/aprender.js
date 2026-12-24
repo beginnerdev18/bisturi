@@ -35,10 +35,10 @@ const UNITS=[
  obj:['Ordenar la preparación de la piel y las manos','Detectar una ruptura de asepsia','Llevar el conteo de gasas'],pre:'Nada en especial.',
  ex:[['Del centro hacia afuera','La piel se frota desde el lugar de la incisión hacia los bordes, sin volver al centro con la misma gasa.'],
   ['Qué parte tuya es estéril','Con la bata y los guantes puestos, solo el frente, entre la cintura y los hombros. Si tocás la mascarilla, cambiás los guantes.'],
-  ['Las gasas se cuentan en voz alta','Antes de empezar y antes de cerrar la cavidad, entre dos personas. Si el número no coincide, no se cierra.']],ref:['ASV','UMN'],
+  ['Las gasas se cuentan en voz alta','Antes de empezar y antes de cerrar la cavidad, entre dos personas. Si el número no coincide, no se cierra. El conteo ayuda, pero no es infalible: también se revisa la cavidad.']],ref:['ASV','UMN','GASAS'],
  act:[['roles','ayud','Encontrá los errores en el quirófano','Después probá el conteo y el pase de instrumental.',null]],
  chk:()=>[L('contamina'),L('posicion'),
-  Q('Falta una gasa en el conteo antes de cerrar. ¿Qué hacés?',[['No se cierra: se busca en la mesa, el piso y el abdomen hasta encontrarla',1],['Se cierra y se anota',0,'Una gasa olvidada causa infección y otra cirugía.'],['Se vuelve a contar al final',0,'Ya estaría cerrada adentro.']],'El conteo existe para frenar el cierre. Si no coincide, nadie cierra.',['UMN'])]},
+  Q('Falta una gasa en el conteo antes de cerrar. ¿Qué hacés?',[['No se cierra: se busca en la mesa, el piso y el abdomen hasta encontrarla',1],['Se cierra y se anota',0,'Una gasa olvidada causa infección y otra cirugía.'],['Se vuelve a contar al final',0,'Ya estaría cerrada adentro.']],'El conteo existe para frenar el cierre. Si no coincide, nadie cierra.',['GASAS'])]},
 {id:'u5',n:'Tus manos: agarres y suturas',min:25,why:'El nudo se aprende con repetición, no mirando.',
  obj:['Tomar bien el bisturí y el portaagujas','Hacer un nudo cuadrado con instrumento','Poner puntos parejos'],pre:'Nada en especial.',
  ex:[['Dos agarres para el bisturí','De lápiz para cortes cortos y precisos. Con la mano por encima del mango para incisiones largas.',()=>B.photo('g_lapiz',1)],
@@ -48,7 +48,7 @@ const UNITS=[
  chk:()=>[L('hilo'),L('piel'),L('fuerza')]},
 {id:'u6',n:'Entrar y encontrar el útero',min:15,why:'Encontrar el cuerno por una incisión chica es de lo que más cuesta al empezar.',
  obj:['Ubicar la incisión en cada técnica','Entrar sin tocar una víscera','Distinguir cuerno uterino de intestino'],pre:'Unidades 1 y 5.',
- ex:[['Dónde se corta','Línea media: en el tercio medio entre el ombligo y el pubis, 2 a 3 cm. Flanco: en el centro del triángulo entre la última costilla, la cresta ilíaca y el trocánter mayor.',()=>B.catVentral('','<line x1="150" y1="338" x2="150" y2="372" stroke="#d0411f" stroke-width="6" stroke-linecap="round"/>')],
+ ex:[['Dónde se corta','Línea media: en el tercio medio entre el ombligo y el pubis, 2 a 3 cm; hay guías que la ubican un poco más adelante. Flanco: en el centro del triángulo entre la última costilla, la cresta ilíaca y el trocánter mayor.',()=>B.catVentral('','<line x1="150" y1="338" x2="150" y2="372" stroke="#d0411f" stroke-width="6" stroke-linecap="round"/>')],
   ['Levantar antes de cortar','Se eleva la línea alba con la pinza para separarla de lo que hay debajo. El filo va hacia arriba.'],
   ['¿Cuerno o intestino?','El cuerno es liso, rosado y sigue hasta un ovario. El intestino tiene vasos en abanico en su membrana.']],ref:['USASK','CSU','FLANK'],
  act:[['tejidos','dq','Practicá «¿Qué es esto?»','Tejidos que se confunden en el abdomen.',()=>B.get('tej:dq',0)>=70],['tejidos','hook','Mirá qué trae el gancho en una foto real','',()=>B.get('tej:hook',0)>=100],['modelo','esq','Ubicá las referencias de hueso','Xifoides, pubis, última costilla y cresta ilíaca: con eso decidís dónde cortar.',null]],
@@ -69,7 +69,14 @@ const UNITS=[
  chk:()=>[L('extubar'),L('temp'),L('dolor'),L('comida')]}
 ];
 B.UNITS=UNITS;
-B.unit=id=>B.get('units',{})[id]||{best:0};
+B.unit=id=>({best:0,...B.get('units',{})[id]});
+// v: cuándo la abrió · l: cuándo terminó de leer · p: cuándo abrió una práctica desde la unidad
+const marca=(id,k)=>{const us=B.get('units',{});us[id]={best:0,...us[id],[k]:Date.now()};B.set('units',us)};
+/* ver no es practicar y practicar no es comprobar: cada cosa por separado */
+B.unitInfo=u=>{const r=B.unit(u.id),x=B.ultimo(u.id),hecha=u.act.some(a=>a[4]&&a[4]());return {...r,ult:x?.p,cuando:x?.d,hecha,
+ e:x?(x.p>=75?['Comprobada','ok']:['Volvé a comprobarla','prac']):r.best?['Sin dato reciente','viejo']:hecha||r.p?['Falta comprobarla','viejo']:r.l||r.v?['Solo vista','nada']:['Sin abrir','nada']}};
+/* cada unidad y las etapas de Luna donde se usa */
+const ETAPAS={u1:[7],u2:[1,2,3,4],u3:[5,8],u4:[6],u5:[7],u6:[7],u7:[7],u8:[9,10,11]};
 B.unitDone=id=>B.unit(id).best>=75;
 
 /* ---------- glosario ---------- */
@@ -89,8 +96,8 @@ function mcq(host,items,src,onEnd){let i=0,ok=0,ord=null,sel=null;
  const draw=()=>{const s=items[i],opts=v(s.opts);ord=ord||B.shuffle(opts).map(x=>x[1]);const good=sel!=null&&opts[sel].ok;
   host.innerHTML=`<div class="qstep"><span>Pregunta ${i+1} de ${items.length}</span><span>${ok} ${ok===1?'acierto':'aciertos'}</span></div><h2>${esc(v(s.q))}</h2>${s.ctx?`<p class="mute">${esc(v(s.ctx))}</p>`:''}${s.img?B.photo(s.img):''}
   <div class="opts">${ord.map((k,n)=>{const o=opts[k],c=sel==null?'':o.ok?'ok':k===sel?'bad':'';return `<button class="opt ${c}" data-k="${k}" ${sel!=null?'disabled':''}><span class="k">${'ABCDE'[n]}</span><span>${esc(v(o.x))}${sel!=null&&k===sel&&o.why?`<span class="why">${esc(o.why)}</span>`:''}</span></button>`}).join('')}</div>
-  ${sel!=null?`<div class="fb ${good?'ok':'bad'}" role="status" tabindex="-1"><h3>${good?'¡Correcto!':'Todavía no'}</h3><p>${esc(v(s.exp))}</p>${good?'':'<p class="mute">La guardé en tus tarjetas de Repasar.</p>'}${B.refs(s.ref)}</div><div class="acts"><button class="btn" data-n>${i+1<items.length?'Siguiente pregunta':'Terminar'}</button></div>`:B.terms(v(s.q)+' '+opts.map(o=>v(o.x)).join(' '))}`;
-  host.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{sel=+b.dataset.k;if(opts[sel].ok)ok++;else B.addCard(`u:${src}:${i}`,v(s.q),opts.filter(o=>o.ok).map(o=>v(o.x)).join(' · ')+' — '+v(s.exp),src);draw();const f=host.querySelector('.fb');f.focus({preventScroll:true});f.nextElementSibling.scrollIntoView({block:'nearest'})});
+  ${sel!=null?`<div class="fb ${good?'ok':'bad'}" role="status" tabindex="-1"><h3>${good?'¡Correcto!':'Todavía no'}</h3><p>${esc(v(s.exp))}</p>${good?'':'<p class="mute">La guardé en Repasar, con tu respuesta y la correcta.</p>'}${B.refs(s.ref)}</div><div class="acts"><button class="btn" data-n>${i+1<items.length?'Siguiente pregunta':'Terminar'}</button></div>`:B.terms(v(s.q)+' '+opts.map(o=>v(o.x)).join(' '))}`;
+  host.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{sel=+b.dataset.k;const id=`u:${src}:${i}`,bien=opts.filter(o=>o.ok).map(o=>v(o.x)).join(' · ');if(opts[sel].ok){ok++;B.acierto(id)}else B.addCard(id,v(s.q),bien+' — '+v(s.exp),src,[v(opts[sel].x),bien,[opts[sel].why,v(s.exp)].filter(Boolean).join(' ')]);draw();const f=host.querySelector('.fb');f.focus({preventScroll:true});f.nextElementSibling.scrollIntoView({block:'nearest'})});
   const n=host.querySelector('[data-n]');if(n)n.onclick=()=>{i++;ord=sel=null;i<items.length?draw():onEnd(Math.round(ok/items.length*100));host.scrollIntoView({block:'start'})}};
  draw()}
 
@@ -105,20 +112,20 @@ function aprender(m){const nx=UNITS.find(u=>!B.unitDone(u.id)),luna=B.get('cases
 
 /* ---------- una unidad ---------- */
 const STEPS=['Entender','Practicar','Comprobar'],pos={};
-const unidad=(u,i)=>m=>{let k=pos[u.id]||0;
+const unidad=(u,i)=>m=>{let k=+(B.takeTab()||pos[u.id])||0;marca(u.id,'v');
  const go=n=>{k=pos[u.id]=n;draw();scrollTo({top:0})};
  const draw=()=>{
   m.innerHTML=`<header class="lhead"><p class="kick">Unidad ${i+1} de 8, unos ${u.min} minutos</p><h1 class="pagehead">${u.n}</h1><div class="steps" role="group" aria-label="Partes de la unidad">${STEPS.map((s,n)=>`<button data-s="${n}" ${n===k?'aria-current="step"':''}><i>${n+1}</i>${s}</button>`).join('')}</div></header><section id="lbody"></section>`;
   m.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>go(+b.dataset.s));const h=B.$('#lbody');
   if(k===0)h.innerHTML=`<div class="goal"><div><h2>Al terminar vas a poder</h2><ul class="bul">${u.obj.map(o=>`<li>${o}</li>`).join('')}</ul></div><div><h2>Para qué sirve</h2><p>${u.why}</p><h2>Antes conviene saber</h2><p>${u.pre}</p></div></div>
    ${u.ex.map(([t,p,g])=>`<article class="les${g?' vis':''}"><div><h2>${t}</h2><p>${p}</p></div>${g?`<div class="lv">${g()}</div>`:''}</article>`).join('')}${B.terms(u.ex.map(e=>e[1]).join(' '))}${B.refs(u.ref)}<div class="acts"><button class="btn" data-nx>Pasar a practicar</button></div>`;
-  if(k===1)h.innerHTML=`<p class="sub">Hacé al menos una actividad. Arriba de cada una te queda el botón para volver acá.</p><div class="acts2">${u.act.map(([g,t,n,d,f])=>{const ok=f&&f();return `<article class="actv"><div><h2>${n}</h2>${d?`<p>${d}</p>`:''}${ok?'<p class="okt">Ya la hiciste.</p>':''}</div><button class="btn ghost" data-open="${g}:${t}" data-from="${u.id}">${ok?'Repetir':'Abrir'}</button></article>`}).join('')}</div><div class="acts"><button class="btn ghost" data-pv>Volver a leer</button><button class="btn" data-nx>Comprobar lo aprendido</button></div>`;
-  if(k===2){h.className='panel';mcq(h,u.chk(),`Unidad ${i+1}: ${u.n}`,p=>{B.intento(u.id,`Unidad ${i+1}: ${u.n}`,p);const us=B.get('units',{});us[u.id]={best:Math.max(p,us[u.id]?.best||0)};B.set('units',us);const pass=p>=75,nx=UNITS[i+1];
-    h.innerHTML=`<h2>${pass?'Unidad aprobada':'Falta un poco'}</h2><p class="big">${p} %</p>${pass?`<p>Lo que practicaste:</p><ul class="bul">${u.obj.map(o=>`<li>${o}</li>`).join('')}</ul>`:'<p>Se aprueba con 75 %. Volvé a leer las explicaciones y probá de nuevo sin mirarlas.</p>'}${p<100?'<p class="mute">Lo que fallaste ya está en Repasar.</p>':''}
+  if(k===1)h.innerHTML=`<p class="sub">Hacé al menos una actividad. Arriba de cada una te queda el botón para volver acá.</p><div class="acts2">${u.act.map(([g,t,n,d,f])=>{const ok=f&&f();return `<article class="actv"><div><h2>${n}</h2>${d?`<p>${d}</p>`:''}${ok?'<p class="okt">Ya la hiciste.</p>':''}</div><button class="btn ghost" data-open="${g}:${t}" data-from="${u.id}">${ok?'Repetir':'Abrir'}</button></article>`}).join('')}</div><div class="acts"><button class="btn ghost" data-pv>Volver a leer</button><button class="btn" data-nx>Comprobar lo aprendido</button></div><h2 class="sec">Dónde la usás con Luna</h2><ul class="filas">${ETAPAS[u.id].map(n=>`<li><button data-go="e${n}"><span><b>Etapa ${n}: ${B.ET[n].n}</b><small>${B.ET[n].tarea}</small></span>${B.etapaEstado(n)==='hecha'?'<em>Hecha</em>':''}</button></li>`).join('')}</ul>`;
+  if(k===2){h.className='panel';mcq(h,u.chk(),`Unidad ${i+1}: ${u.n}`,p=>{B.intento(u.id,`Unidad ${i+1}: ${u.n}`,p);const us=B.get('units',{});us[u.id]={...us[u.id],best:Math.max(p,us[u.id]?.best||0)};B.set('units',us);const pass=p>=75,nx=UNITS[i+1];
+    h.innerHTML=`<h2>${pass?'Unidad aprobada':'Falta un poco'}</h2><p class="big">${p} %</p>${pass?`<p>Lo que practicaste:</p><ul class="bul">${u.obj.map(o=>`<li>${o}</li>`).join('')}</ul>`:'<p>Se aprueba con 75 %. Volvé a leer las explicaciones y probá de nuevo sin mirarlas.</p>'}${p<100?'<p class="mute">Lo que fallaste quedó en <a href="#repaso">Repasar</a>, en «Mis errores».</p>':''}
     <div class="acts">${pass?`<button class="btn" data-go="${nx?nx.id:'casos'}">${nx?`Seguir con «${nx.n}»`:'Hacer el caso completo de Luna'}</button>`:'<button class="btn" data-pv0>Volver a leer</button>'}<button class="btn ghost" data-rt>${pass?'Repetir las preguntas':'Probar de nuevo'}</button></div>`;
     if(pass)pos[u.id]=0;
     h.querySelector('[data-pv0]')?.addEventListener('click',()=>go(0));h.querySelector('[data-rt]').onclick=()=>go(2)})}
-  h.querySelector('[data-nx]')?.addEventListener('click',()=>go(k+1));h.querySelector('[data-pv]')?.addEventListener('click',()=>go(k-1))};
+  h.querySelector('[data-nx]')?.addEventListener('click',()=>{if(k===0)marca(u.id,'l');go(k+1)});h.querySelectorAll('.actv [data-open]').forEach(b=>b.addEventListener('click',()=>marca(u.id,'p')));h.querySelector('[data-pv]')?.addEventListener('click',()=>go(k-1))};
  draw()};
 UNITS.forEach((u,i)=>B.routes[u.id]={title:u.n,parent:'aprender',render:unidad(u,i)});
 B.routes.aprender={title:'Las ocho unidades',parent:'inicio',render:aprender};
@@ -132,7 +139,7 @@ function primera(m){let k=0;const bar=()=>`<div class="fp" role="img" aria-label
   if(k===1){m.innerHTML=`${bar()}<div class="first"><div><p class="kick">Paso 2 de 3: hacé</p><h1 class="pagehead">Ahora sin nombres: tocá el ovario</h1><p>Elegí una de las tres zonas marcadas.</p><div id="ffb" role="status"></div></div><div class="hot nolbl">${B.tract(Z)}</div></div>`;
    B.$$('[data-z]',m).forEach(z=>{const f=()=>{const ok=z.dataset.z==='ov';B.$$('[data-z]',m).forEach(q=>q.classList.remove('bad'));z.classList.add(ok?'ok':'bad');B.$('#ffb').innerHTML=ok?'<div class="fb ok"><h3>Ese es.</h3><p>Chico, color crema y cerca del riñón. En la cirugía llegás a él siguiendo el cuerno.</p></div><div class="acts"><button class="btn" id="fn2">Último paso</button></div>':`<div class="fb bad"><h3>Todavía no</h3><p>${ZW[z.dataset.z]}</p></div>`;const n=B.$('#fn2');if(n){n.onclick=()=>{k=2;draw()};n.focus({preventScroll:true})}B.$('#ffb').lastElementChild.scrollIntoView({block:'nearest'})};
     z.addEventListener('click',f);z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}})})}
-  if(k===2){m.innerHTML=`${bar()}<p class="kick">Paso 3 de 3: recordá</p><section class="panel" id="fq"></section>`;mcq(B.$('#fq'),[Q('Si en la cirugía queda un pedacito de ovario adentro, ¿qué puede pasar?',[['La gata vuelve a entrar en celo',1],['Nada: el cuerpo lo reabsorbe',0,'El tejido ovárico puede seguir vivo y producir hormonas.'],['Deja de comer',0,'No es un efecto de los restos de ovario.']],'Se llama síndrome de ovario remanente. Por eso, antes de cerrar, siempre se revisa que los dos ovarios hayan salido enteros.',['UMN','FOSSUM'])],'Primera actividad',()=>{k=3;draw()})}
+  if(k===2){m.innerHTML=`${bar()}<p class="kick">Paso 3 de 3: recordá</p><section class="panel" id="fq"></section>`;mcq(B.$('#fq'),[Q('Si en la cirugía queda un pedacito de ovario adentro, ¿qué puede pasar?',[['La gata vuelve a entrar en celo',1],['Nada: el cuerpo lo reabsorbe',0,'El tejido ovárico puede seguir vivo y producir hormonas.'],['Deja de comer',0,'No es un efecto de los restos de ovario.']],'Se llama síndrome de ovario remanente. Por eso, antes de cerrar, siempre se revisa que los dos ovarios hayan salido enteros.',['MERCK','ASV'])],'Primera actividad',()=>{k=3;draw()})}
   if(k===3){B.set('first',1);m.innerHTML=`<section class="done"><p class="kick">Primera actividad terminada</p><h1 class="pagehead">Ya ubicás un ovario y sabés por qué tiene que salir entero</h1><p>Así funciona todo en Bisturí:</p><ol class="how"><li><b>Mirás</b> una explicación corta.</li><li><b>Hacés</b> algo: tocar, cortar, ligar o decidir.</li><li><b>Recordás</b> sin mirar. Lo que falles vuelve en tarjetas.</li></ol><div class="acts"><button class="btn lg" data-go="e1">Conocer a Luna</button><button class="btn ghost" data-go="u1">Leer la unidad 1</button></div><p class="mute">Tu avance se guarda en este navegador. Lo ves en «Mi progreso».</p></section>`}};
  draw()}
 B.routes.primera={title:'Primera actividad',parent:'inicio',render:primera};

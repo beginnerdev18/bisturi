@@ -213,7 +213,8 @@ function start(host){
   // la membrana transparente no tapa lo que se ve a través de ella
   const hs=ray.intersectObjects(pickable(),false),hit=hs.find(h=>!/^an/.test(h.object.userData.id))||hs[0];select(hit?hit.object.userData.id:null,true)}
  // resaltado, transparencia y aislamiento
- function apply(){meshes.forEach(m=>{const u=m.userData;u.m0=u.m0||m.material;const on=st.sel&&u.id===st.sel,off=st.sel&&!on&&st.focus&&!u.noPick;u.ghost=!!off;m.visible=u.on!==false&&!(off&&st.focus==='solo');
+ const hid=new Set();
+ function apply(){meshes.forEach(m=>{const u=m.userData;u.m0=u.m0||m.material;const on=st.sel&&u.id===st.sel,off=st.sel&&!on&&st.focus&&!u.noPick;u.ghost=!!off;m.visible=u.on!==false&&!hid.has(u.id)&&!(off&&st.focus==='solo');
    if(on){if(!u.m1){u.m1=u.m0.clone();u.m1.emissive=new T.Color(0xff7a3c);u.m1.emissiveIntensity=.38}m.material=u.m1}
    else if(off){if(!u.m2){u.m2=u.m0.clone();u.m2.transparent=true;u.m2.opacity=.09;u.m2.depthWrite=false}m.material=u.m2}
    else m.material=u.m0});st.dirty=true}
@@ -239,21 +240,21 @@ function start(host){
   while(st.tth-st.th>Math.PI)st.th+=2*Math.PI;while(st.th-st.tth>Math.PI)st.th-=2*Math.PI;chips()}
  function layer(k,on){meshes.forEach(m=>{if(m.userData.layer===k)m.userData.on=on});apply()}
  requestAnimationFrame(loop);
- return {st,setView,layer,select,apply,meshes,stop(){st.run=false;ro.disconnect();pm.dispose();renderer.dispose();renderer.forceContextLoss&&renderer.forceContextLoss()}};
+ return {st,hid,setView,layer,select,apply,meshes,stop(){st.run=false;ro.disconnect();pm.dispose();renderer.dispose();renderer.forceContextLoss&&renderer.forceContextLoss()}};
 }
 
 /* ---------- interfaz ---------- */
 const QUIZ=['ovI','ovD','suI','suD','cuI','cuD','cue','cer','anI','aoI','voI','vrI','auI','riI','riD','urI','vej','col','duo','baz','ao','cvc','cos','fl','lm'];
 function panel(id){const p=B.$("#a3info");if(!p||A?.quiz)return;
  if(!id){p.innerHTML=`<h2>Tocá una estructura</h2><p class="mute">Arrastrá para girar, rueda o pellizco para acercar, doble toque para volver a la vista. La ves como en la mesa: cabeza arriba y su lado izquierdo a tu derecha.</p>`;return}
- const [n,d,w]=INFO[id];p.innerHTML=`<h2>${esc(n)}</h2><p>${esc(d)}</p>${w&&w!=='—'?`<div class="qmsg ok"><b>En la cirugía:</b> ${esc(w)}</div>`:''}<div class="a3layers"><button class="chip" data-a3f="ghost" aria-pressed="${A?.st.focus==='ghost'}">Transparentar lo demás</button><button class="chip" data-a3f="solo" aria-pressed="${A?.st.focus==='solo'}">Ver solo esto</button></div>`}
-function chips(){if(!A)return;B.$$('[data-a3v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a3v===A.st.view))}
+ const [n,d,w]=INFO[id];p.innerHTML=`<h2>${esc(n)}</h2><p>${esc(d)}</p>${w&&w!=='—'?`<div class="qmsg ok"><b>En la cirugía:</b> ${esc(w)}</div>`:''}<div class="a3layers"><button class="chip" data-a3f="ghost" aria-pressed="${A?.st.focus==='ghost'}">Transparentar lo demás</button><button class="chip" data-a3f="solo" aria-pressed="${A?.st.focus==='solo'}">Ver solo esto</button><button class="chip" id="a3hide">Ocultar esto</button></div>`}
+function chips(){if(!A)return;B.$('#a3todo').hidden=!A.hid.size;B.$$('[data-a3v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a3v===A.st.view))}
 function quizNext(){const q=A.quiz;if(q.i>=q.list.length){const p=B.$('#a3info');p.innerHTML=`<h2>${q.ok} de ${q.list.length}</h2><p>${q.ok>=8?'Muy bien: te ubicás en el abdomen.':'Repasá las que fallaste y volvé a intentar.'}</p><div class="acts"><button class="btn" id="a3quiz">Otra ronda</button><button class="btn ghost" id="a3stop">Explorar</button></div>`;
   B.prog('atlas',q.ok/q.list.length);A.quiz=null;return}
  const id=q.list[q.i];const p=B.$('#a3info');p.innerHTML=`<div class="qstep"><span>Pregunta ${q.i+1} de ${q.list.length}</span><span>${q.ok} aciertos</span></div><h2>Tocá: ${esc(INFO[id][0])}</h2><p class="mute">Girá el modelo y prendé o apagá capas si hace falta.</p><div id="a3fb"></div><div class="acts"><button class="btn ghost" id="a3skip">No sé, mostrame</button><button class="btn ghost" id="a3stop">Salir</button></div>`}
 function quizAnswer(id){const q=A.quiz,want=q.list[q.i];const fb=B.$('#a3fb');
- if(id===want){q.ok++;fb.innerHTML=`<div class="qmsg ok">¡Sí! ${esc(INFO[id][0])}.</div>`}
- else{fb.innerHTML=`<div class="qmsg bad">${id==='__'?'':`Eso es ${esc(INFO[id][0])}. `}Mirá dónde está ${esc(INFO[want][0])}.</div>`;B.addCard('a3:'+want,`¿Dónde está ${INFO[want][0].toLowerCase()} y por qué importa?`,INFO[want][1]+' '+INFO[want][2],'Atlas 3D');
+ if(id===want){q.ok++;B.acierto('a3:'+want);fb.innerHTML=`<div class="qmsg ok">¡Sí! ${esc(INFO[id][0])}.</div>`}
+ else{fb.innerHTML=`<div class="qmsg bad">${id==='__'?'':`Eso es ${esc(INFO[id][0])}. `}Mirá dónde está ${esc(INFO[want][0])}.</div>`;B.addCard('a3:'+want,`¿Dónde está ${INFO[want][0].toLowerCase()} y por qué importa?`,INFO[want][1]+' '+INFO[want][2],'Atlas 3D',[id==='__'?'No la encontré':'Toqué: '+INFO[id][0],INFO[want][0],INFO[want][1]+' '+INFO[want][2]]);
   const m=A.meshes.find(x=>x.userData.id===want);if(m)showLayer(m.userData.layer);
   A.select(want)}
  q.i++;setTimeout(()=>{if(A&&A.quiz===q){A.select(null);quizNext()}},id===want?700:1900)}
@@ -264,7 +265,7 @@ B.routes.atlas={title:'Atlas 3D',async render(m){
  <div class="a3"><div><div class="a3wrap"><div id="a3stage" class="a3stage"><div class="a3load">Cargando el modelo 3D…</div></div><svg id="a3lbl" class="a3lbl" aria-hidden="true"></svg></div>
 <div class="a3bar scroll">${Object.entries(VIEWS).map(([k,v])=>`<button class="chip" data-a3v="${k}" aria-pressed="${k==='ov'}">${v.n}</button>`).join('')}</div></div>
  <aside class="panel"><div id="a3info"></div><label class="lbl" for="a3sel">Buscar una estructura</label><select id="a3sel"><option value="">Elegir de la lista</option>${Object.entries(L).map(([k,n])=>`<optgroup label="${n}">${(IDS[k]||[]).map(i=>`<option value="${i}">${esc(INFO[i][0])}</option>`).join('')}</optgroup>`).join('')}</select><div class="lbl">Mostrar u ocultar</div><div class="a3layers">${Object.entries(L).map(([k,n])=>`<button class="chip" data-a3l="${k}" aria-pressed="${k!=='dig'&&k!=='hue'}">${n}</button>`).join('')}</div>
- <div class="a3layers" style="margin-top:8px"><button class="chip" id="a3names" aria-pressed="true">Nombres</button><button class="chip" id="a3reset">Restablecer</button></div>
+ <div class="a3layers" style="margin-top:8px"><button class="chip" id="a3names" aria-pressed="true">Nombres</button><button class="chip" id="a3cen">Centrar</button><button class="chip" id="a3todo" hidden>Mostrar lo oculto</button><button class="chip" id="a3reset">Restablecer</button></div>
  <div class="acts"><button class="btn" id="a3quiz">Encontralo: 10 preguntas</button></div></aside></div><p class="warn-note">Es un esquema de estudio hecho para esta app: muestra posiciones y relaciones, con tamaños aproximados. No sale de una tomografía ni reemplaza el preparado anatómico. Para ver el tejido como es, usá <a href="#tejidos">Tejidos en fotos reales</a>.</p>`;
  panel(null);
  try{await load()}catch(e){fallback(m);return}
@@ -277,12 +278,15 @@ document.addEventListener('click',e=>{if(B.current()!=='atlas'||!A)return;const 
  if(t.dataset.a3v){A.setView(t.dataset.a3v);return}
  if(t.dataset.a3l){const on=t.getAttribute('aria-pressed')!=='true';t.setAttribute('aria-pressed',on);A.layer(t.dataset.a3l,on);return}
  if(t.dataset.a3f){A.st.focus=A.st.focus===t.dataset.a3f?null:t.dataset.a3f;A.apply();panel(A.st.sel);return}
+ if(t.id==='a3cen'){A.setView(VIEWS[A.st.view]?A.st.view:'mesa');return}
+ if(t.id==='a3hide'){A.hid.add(A.st.sel);A.select(null);chips();return}
+ if(t.id==='a3todo'){A.hid.clear();A.apply();chips();return}
  if(t.id==='a3names'){A.st.names=!A.st.names;t.setAttribute('aria-pressed',A.st.names);A.st.dirty=true;return}
  if(t.id==='a3reset'){A.quiz=null;B.routes.atlas.leave();B.show('atlas');return}
- if(t.id==='a3quiz'){A.st.focus=null;A.select(null);A.quiz={list:B.shuffle(QUIZ).slice(0,10).map(x=>x[0]),i:0,ok:0};quizNext();return}
+ if(t.id==='a3quiz'){A.hid.clear();chips();A.st.focus=null;A.select(null);A.quiz={list:B.shuffle(QUIZ).slice(0,10).map(x=>x[0]),i:0,ok:0};quizNext();return}
  if(t.id==='a3skip'){quizAnswer('__');return}
  if(t.id==='a3stop'){A.quiz=null;A.select(null);panel(null);return}
 });
-document.addEventListener('change',e=>{if(e.target.id!=='a3sel'||!A)return;const id=e.target.value;if(!id)return;if(A.quiz){A.quiz=null}const m=A.meshes.find(x=>x.userData.id===id);showLayer(m.userData.layer);A.select(id)});
+document.addEventListener('change',e=>{if(e.target.id!=='a3sel'||!A)return;const id=e.target.value;if(!id)return;if(A.quiz){A.quiz=null}const m=A.meshes.find(x=>x.userData.id===id);A.hid.delete(id);chips();showLayer(m.userData.layer);A.select(id)});
 INFO.__=['—','',''];
 })();

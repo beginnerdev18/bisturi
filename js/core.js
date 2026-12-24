@@ -70,8 +70,16 @@ B.doseRows=(w,ids)=>ids.map(id=>{const d=B.drug(id);if(!d)return null;const a=B.
   how:ug?`${B.num(d.d)} µg × ${B.num(w)} kg = ${B.num(d.d*w,1)} µg = ${B.num(B.mg(d,w),4)} mg ÷ ${B.num(d.c)} mg/mL = ${B.num(a,3)} mL`
         :`${B.num(d.d)} mg × ${B.num(w)} kg = ${B.num(B.mg(d,w),3)} mg ÷ ${B.num(d.c)} mg/mL = ${B.num(a,3)} mL`}}).filter(Boolean);
 
-/* tarjetas de repaso: los errores entran solos */
-B.addCard=(id,front,back,src)=>{const c=B.get('srs',{});if(!c[id])c[id]={f:front,b:back,src,box:1,due:B.dayNum()};else{c[id].box=1;c[id].due=B.dayNum()}B.set('srs',c)};
+/* tarjetas de repaso: los errores entran solos. x=[lo que respondió, lo correcto, por qué] */
+B.addCard=(id,front,back,src,x)=>{if(x){const l=B.get('errores',{});l[id]={t:src,q:front,r:x[0],c:x[1],e:x[2],d:Date.now(),n:(l[id]?.n||0)+1};B.set('errores',l)}
+ const c=B.get('srs',{});if(!c[id])c[id]={f:front,b:back,src,box:1,due:B.dayNum()};else{c[id].box=1;c[id].due=B.dayNum()}B.set('srs',c)};
+/* un error se cierra solo si vuelve a responder bien esa pregunta; decir «me la sabía» en una tarjeta no alcanza */
+B.acierto=id=>{const l=B.get('errores',{}),x=l[id];if(x&&!x.ok){x.n++;x.ok=Date.now();B.set('errores',l)}};
+const DONDE=[[/^u:Unidad (\d)/,m=>'u'+m[1]+':2'],[/^u:Etapa (\d+)/,m=>'e'+m[1]],[/^u:/,()=>'primera'],[/^a3:(.+)/,m=>'atlas:'+m[1]],[/^m3:(.+)/,m=>'modelo:dig.'+m[1]],[/^qx:/,()=>'quirofano'],[/^err:/,()=>'casos'],[/^tejf:/,()=>'tejidos:kast'],[/^tej:/,()=>'tejidos:dq']];
+/* todos los errores, con dónde volver a practicarlos. Los anteriores a este registro salen de la tarjeta, sin inventar lo que falta */
+B.errores=()=>{const l=B.get('errores',{}),o=Object.entries(l).map(([id,x])=>({id,...x}));
+ Object.entries(B.get('srs',{})).forEach(([id,c])=>{if(!l[id]&&c.box===1&&c.src!=='Lo esencial')o.push({id,t:c.src,q:c.f,c:c.b})});
+ return o.map(x=>{const h=DONDE.find(([r])=>r.test(x.id));return {...x,ir:h?h[1](x.id.match(h[0])):null}}).sort((a,b)=>(b.d||0)-(a.d||0))};
 /* notas por paso */
 B.note=(k,v)=>{const n=B.get('notes',{});if(v!=null){if(v.trim())n[k]={t:v,d:Date.now()};else delete n[k];B.set('notes',n)}return n[k]?.t||''};
 
@@ -88,7 +96,7 @@ B.copy=async t=>{try{await navigator.clipboard.writeText(t);B.toast('Copiado.')}
 
 /* foto real con velo */
 B.photo=(k,open)=>{const p=B.PHOTOS[k];if(!p)return'';return `<figure class="photo ${open?'':'veil'}"><img src="${p.src}" alt="${B.esc(p.cap)}" loading="lazy">${open?'':'<button class="veilbtn" data-unveil><span>Foto real de quirófano · tocá para verla</span></button>'}<figcaption>${B.esc(p.cap)}</figcaption></figure>`};
-B.refs=r=>r&&r.length?`<p class="src">Fuente: ${r.map(k=>{const x=B.REFS[k];if(!x)return'';const t=B.esc(x.t.split('. ')[0]);return x.u?`<a href="${x.u}" target="_blank" rel="noopener">${t}</a>`:t}).join(' · ')}</p>`:'';
+B.refs=r=>r&&r.length?`<p class="src">Fuente: ${r.map(k=>{const x=B.REFS[k];if(!x)return'';const a=x.t.match(/^(\S+) [A-Z.]+ et al\. \((\d{4})\)/),t=B.esc(a?`${a[1]} y col., ${a[2]}`:x.t.split('. ')[0]);return x.u?`<a href="${x.u}" target="_blank" rel="noopener">${t}</a>`:t}).join(' · ')}</p>`:'';
 B.tabs=(id,list,cur)=>`<div class="tabs scroll" role="tablist" id="${id}">${list.map(([k,n])=>`<button role="tab" data-tab="${k}" aria-selected="${k===cur}">${n}</button>`).join('')}</div>`;
 
 /* estado que sobrevive a una recarga de la página */
@@ -110,7 +118,7 @@ B.show=name=>{
  if(cur&&B.routes[cur]?.leave)try{B.routes[cur].leave()}catch(e){console.error('Al salir de '+cur,e)}
  cur=r;B.hot.route=r;snap();
  const pa=B.routes[r].parent,rz=raiz(r);B.$$('header [data-go]').forEach(b=>{b.dataset.go===r||b.dataset.go===rz?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});crumb(r,pa);
- const m=app();m.innerHTML='';m.dataset.route=r;
+ B.pval?.(r);const m=app();m.innerHTML='';m.dataset.route=r;
  B.routes[r].render(m);
  document.title=(B.routes[r].title?B.routes[r].title+' · ':'')+'Bisturí';
  scrollTo({top:0});if(ya){m.tabIndex=-1;m.focus({preventScroll:true})}ya=true;

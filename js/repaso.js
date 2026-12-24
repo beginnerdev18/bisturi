@@ -6,7 +6,7 @@ const BASE=[
  ['Ayuno en una gatita','AAHA 2020: menos de 8 semanas o de 2 kg, no más de 1 a 2 h, con control de glucosa. ASV 2016: de 6 a 16 semanas, comida pequeña 2 a 4 h antes, nunca más de 4 h.'],
  ['¿Dónde va la incisión de línea media en la gata?','En el tercio medio entre el ombligo y el pubis, de 2 a 3 cm.'],
  ['Referencias del triángulo del flanco','Última costilla, cresta ilíaca y trocánter mayor. La incisión va en el centro.'],
- ['Fibras de los músculos del flanco','Oblicuo externo: caudoventral. Oblicuo interno: cranioventral. Transverso: dorsoventral. Se separan, no se cortan.'],
+ ['Fibras de los músculos del flanco','Oblicuo externo: caudoventral. Oblicuo interno: cranioventral. Transverso: dorsoventral. En Bisturí se practica separarlas; hay guías que también aceptan cortar.'],
  ['¿Por qué levantar la línea alba antes de la incisión punzante?','Para alejarla de las vísceras: el bisturí no toca vejiga, bazo ni intestino.'],
  ['¿Cómo se usa el gancho de Snook?','Pegado a la pared abdominal hacia dorsal, girando hacia la línea media y subiendo.'],
  ['¿Qué ovario cuesta más sacar y por qué?','El derecho: el riñón derecho está más craneal, así que su ovario queda más profundo.'],
@@ -20,7 +20,7 @@ const BASE=[
  ['Unidades de la escala de muecas felina (FGS)','Orejas, ojos, hocico, bigotes y posición de la cabeza. Cada una de 0 a 2.'],
  ['¿Qué indica un puntaje alto en la FGS?','Con más de 0,39 del total (4 o más de 10) sugiere evaluar analgesia. Se decide junto con el examen de la paciente.'],
  ['Volumen de atipamezol para revertir la dexmedetomidina en gatos','La mitad del volumen de dexmedetomidina (0,5 mg/mL), con atipamezol de 5 mg/mL, según la ficha europea. AAFP 2018 publica del 25 al 50 % de ese volumen.'],
- ['Fluidos de mantenimiento en gatos anestesiados','3 mL/kg/h (guía AAHA de fluidoterapia).'],
+ ['Fluidos de mantenimiento en gatos anestesiados','De 3 a 5 mL/kg/h para empezar, en una gata sana (AAHA 2024). La app calcula con 3.'],
  ['Momento más doloroso de la ovariohisterectomía','La tracción del ligamento suspensorio: profundizá o dale analgesia antes.'],
  ['¿Qué pasa si cortás por encima de la ligadura del pedículo?','El muñón queda sin ligar, se retrae hacia el riñón y sangra dentro del abdomen.'],
  ['Pedicle tie (Miller et al., 2016)','2136 gatas: 0,28 % de sangrado del pedículo y unos 2 minutos más rápida que la ligadura con sutura.'],
@@ -30,12 +30,12 @@ const BOXD=[0,1,2,4,8,16];
 let tab=null,deck=null,aud=null,check=null;
 
 /* ---------- tarjetas ---------- */
-// v2: corrige el texto de las tarjetas ya guardadas (ayuno, escala de muecas, tatuaje…) sin tocar su caja ni su fecha
-function seed(){const v=B.get('srsBaseSeen',0);if(v>=2)return;const c=B.get('srs',{}),d=B.dayNum();
+// v2 y v3: corrige el texto de las tarjetas ya guardadas (ayuno, escala de muecas, tatuaje, fluidos…) sin tocar su caja ni su fecha
+function seed(){const v=B.get('srsBaseSeen',0);if(v>=3)return;const c=B.get('srs',{}),d=B.dayNum();
  BASE.forEach(([f,b],i)=>{const id='base:'+i;if(c[id])Object.assign(c[id],{f,b});else if(!v)c[id]={f,b,src:'Lo esencial',box:1,due:d}});
  Object.keys(c).forEach(id=>{const m=id.match(/^err:luna:(.+)$/),t=m&&B.quiz.texto(m[1]);if(t)[c[id].f,c[id].b]=t});
- if(B.set('srs',c))B.set('srsBaseSeen',2)}
-if(B.get('srsBaseSeen',0)===1)seed();
+ if(B.set('srs',c))B.set('srsBaseSeen',3)}
+if([1,2].includes(B.get('srsBaseSeen',0)))seed();
 function cards(){seed();const c=B.get('srs',{}),today=B.dayNum(),ids=Object.keys(c),due=ids.filter(k=>c[k].due<=today);
  if(!deck||deck.done){deck={q:B.shuffle(due).map(x=>x[0]),i:0,show:false,ok:0,n:due.length,done:false}}
  const boxes=[1,2,3,4,5].map(b=>ids.filter(k=>c[k].box===b).length);
@@ -48,6 +48,12 @@ function cards(){seed();const c=B.get('srs',{}),today=B.dayNum(),ids=Object.keys
 function rate(ok){const c=B.get('srs',{}),k=deck.q[deck.i],x=c[k];if(!x)return;
  if(ok){x.box=Math.min(5,x.box+1);x.due=B.dayNum()+BOXD[x.box];deck.ok++}else{x.box=1;x.due=B.dayNum()+1}
  B.set('srs',c);deck.i++;deck.show=false;const all=Object.values(c);B.prog('repaso',Math.max(B.prog('repaso'),all.filter(y=>y.box>=3).length/all.length))}
+
+/* ---------- mis errores ---------- */
+let verOk=false;
+function errores(){const l=B.errores(),p=l.filter(x=>!x.ok),h=l.filter(x=>x.ok),g={};(verOk?h:p).forEach(x=>(g[x.t]=g[x.t]||[]).push(x));
+ return `<section class="panel"><h2>Mis errores</h2><p>Un error se cierra cuando volvés a responder bien esa pregunta, no cuando decís que la sabías.</p><div class="seg"><button class="chip" data-eok="0" aria-pressed="${!verOk}">Pendientes (${p.length})</button><button class="chip" data-eok="1" aria-pressed="${verOk}">Corregidos (${h.length})</button></div>
+ ${Object.entries(g).map(([t,xs])=>`<h3 class="ckh">${esc(t)}</h3>${xs.map(x=>`<details class="wk"><summary>${esc(x.q)}</summary><dl class="help"><dt>Respondiste</dt><dd>${x.r?esc(x.r):'No quedó guardado: es de antes de este registro.'}</dd><dt>Respuesta correcta</dt><dd>${esc(x.c)}</dd>${x.e?`<dt>Por qué</dt><dd>${esc(x.e)}</dd>`:''}${x.d?`<dt>Fecha</dt><dd>${B.fecha(x.d)}${x.ok?`. Corregido el ${B.fecha(x.ok)}`:''}</dd><dt>Intentos</dt><dd>${+x.n||1}</dd>`:''}</dl>${x.ir&&!x.ok?`<div class="acts"><button class="btn ghost" data-open="${esc(x.ir)}">Volver a practicarlo</button></div>`:''}</details>`).join('')}`).join('')||`<p class="vacio">${verOk?'Todavía no corregiste errores.':'No tenés errores pendientes.'}</p>`}</section>`}
 
 /* ---------- ensayo mental ---------- */
 async function audio(){aud=aud||{ch:0,mode:'leer',data:null};
@@ -109,13 +115,14 @@ const rndFace=()=>{const base=B.pick([0,0,1,1,2]);const o={};AU.forEach(([k])=>o
 /* ---------- pantalla ---------- */
 async function render(keep){if(B.current()!=='repaso')return;const m=B.$('#app');
  if(!tab)tab='cards';
- const body=tab==='cards'?cards():tab==='audio'?await audio():tab==='dia'?dia():fgsTab();
+ const body=tab==='cards'?cards():tab==='audio'?await audio():tab==='dia'?dia():tab==='errores'?errores():fgsTab();
  if(B.current()!=='repaso')return;
  m.innerHTML=`<h1 class="pagehead">Repasar</h1><p class="sub">Lo que fallaste vuelve en tarjetas, cada vez más espaciadas. También podés escuchar la cirugía o preparar el día.</p>
- ${B.tabs('rptabs',[['cards','Tarjetas'],['audio','Ensayo mental'],['dia','El día de la cirugía'],['fgs','Escala de dolor']],tab)}<div style="margin-top:14px">${body}</div>`;
+ ${B.tabs('rptabs',[['cards','Tarjetas'],['errores','Mis errores'],['audio','Ensayo mental'],['dia','El día de la cirugía'],['fgs','Escala de dolor']],tab)}<div style="margin-top:14px">${body}</div>`;
  if(tab==='audio'){bindAudio();if(keep)B.$('#nar')?.play().catch(()=>{})}}
 document.addEventListener('click',e=>{if(B.current()!=='repaso')return;const t=e.target.closest('button');if(!t)return;
  if(t.dataset.tab&&t.closest('#rptabs')){tab=t.dataset.tab;render();return}
+ if(t.dataset.eok){verOk=t.dataset.eok==='1';render();return}
  if(t.id==='cshow'){deck.show=true;B.$('.fcard').classList.add('flip');t.parentNode.innerHTML=`<button class="btn ghost" data-cr="0">No me la sabía</button><button class="btn" data-cr="1">Me la sabía</button>`;return}if(t.dataset.cr){rate(t.dataset.cr==='1');render();return}
  if(t.dataset.ch){aud.ch=+t.dataset.ch;render();return}if(t.dataset.am){aud.mode=t.dataset.am;render();return}if(t.id==='enscont'){aud.cont&&aud.cont();return}
  if(t.id==='dcopy'){B.copy(sheet());return}if(t.id==='ckclr'){check={};B.sesD('chk',check);render();return}

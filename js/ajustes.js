@@ -1,18 +1,33 @@
 /* Ajustes: protocolo editable de la facultad, copia de seguridad, notas y borrado del progreso */
 (()=>{
 const B=window.B,{esc}=B;
-const PROG_KEYS=['units','first','quizrun','qxrun','prog','hist','casesDone','srs','srsBaseSeen','drills','qxL','qxF','anesBest','trBest','check','pac','intentos','tiempo','tej:anat','tej:spay','tej:hook','tej:dq'];
+const PROG_KEYS=['units','first','quizrun','qxrun','prog','hist','casesDone','srs','srsBaseSeen','drills','qxL','qxF','anesBest','trBest','check','pac','intentos','errores','tiempo','tej:anat','tej:spay','tej:hook','tej:dq'];
 // forma esperada de cada dato: una copia mal pegada no puede romper la app
-const TIPO={units:'o',prog:'o',casesDone:'o',srs:'o',notes:'o',check:'o',pac:'o',tiempo:'o',quizrun:'o',qxrun:'o',proto:'o',hist:'a',drills:'a',intentos:'a',m3d:'s'};
+const TIPO={units:'o',prog:'o',casesDone:'o',srs:'o',notes:'o',check:'o',pac:'o',errores:'o',tiempo:'o',quizrun:'o',qxrun:'o',proto:'o',hist:'a',drills:'a',intentos:'a',m3d:'s'};
 const forma=(k,v)=>{const t=TIPO[k]||(/^(first|srsBaseSeen|qxL|qxF|anesBest|trBest|diaW|tej:\w+)$/.test(k)?'n':null);if(!t)return false;if(v===null)return true;
  return t==='a'?Array.isArray(v):t==='o'?typeof v==='object'&&!Array.isArray(v):t==='s'?typeof v==='string':typeof v==='number'&&isFinite(v)};
+/* una copia puede venir de otra persona o estar rota por dentro: entra solo lo que tiene la forma correcta, y ningún texto puede traer etiquetas */
+const num=x=>typeof x==='number'&&isFinite(x),txt=x=>typeof x==='string',obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x),nums=x=>obj(x)&&Object.values(x).every(num);
+const tiene=(t,n,ot=[],on=[])=>x=>obj(x)&&t.every(k=>txt(x[k]))&&n.every(k=>num(x[k]))&&ot.every(k=>x[k]==null||txt(x[k]))&&on.every(k=>x[k]==null||num(x[k]));
+const PIEZA={units:nums,srs:tiene(['f','b','src'],['box','due']),errores:tiene(['t','q'],['n'],['r','c','e'],['d','ok']),notes:tiene(['t'],['d']),intentos:tiene(['k','n'],['p','d']),hist:tiene(['d','tec','mode'],['p'],['c'],['cr']),
+ drills:x=>tiene(['id'],['s','d'])(x)&&(x.o==null||typeof x.o==='object'),casesDone:num,prog:num,tiempo:num,check:x=>x!=null&&typeof x!=='object'};
+const droga=x=>tiene(['id','n','r','ru'],['d','c'])(x)&&(x.id==='ati'||(['µg/kg','mg/kg'].includes(x.u)&&x.d>0&&x.c>0));
+const ENTERO={proto:x=>obj(x)&&num(x.fluid)&&Array.isArray(x.drugs)&&x.drugs.every(droga)&&['dex','ket','but','mel'].every(i=>x.drugs.some(d=>d.id===i))&&(x.emerg==null||(Array.isArray(x.emerg)&&x.emerg.every(droga)))&&[x.uni,x.rev].every(t=>t==null||txt(t))&&(x.sut==null||(obj(x.sut)&&Object.values(x.sut).every(txt))),
+ quizrun:x=>!!B.CASES[x.case],qxrun:x=>Array.isArray(x.list),
+ pac:x=>Array.isArray(x.luna?.ses)&&x.luna.ses.length>0&&x.luna.ses.every(s=>obj(s)&&num(s.id)&&num(s.ini)&&(s.et==null||(obj(s.et)&&Object.values(s.et).every(nums)))&&(s.d==null||(obj(s.d)&&Object.entries(s.d).every(([k,v])=>k==='visto'?Array.isArray(v):v!=null&&!Array.isArray(v)))))};
+const sinEtq=v=>txt(v)?v.replace(/<(?=[a-z/!?])/gi,'‹'):Array.isArray(v)?v.map(sinEtq):obj(v)?Object.fromEntries(Object.entries(v).map(([k,x])=>[sinEtq(k),sinEtq(x)])):v;
+const limpio=(k,v)=>{if(!forma(k,v))return;if(v===null)return v;v=sinEtq(v);const f=PIEZA[k];
+ if(f)return Array.isArray(v)?v.filter(f):Object.fromEntries(Object.entries(v).filter(([,x])=>f(x)));return !ENTERO[k]||ENTERO[k](v)?v:undefined};
 let draft=null,pide=null,fijo=null;
 navigator.storage?.persisted?.().then(async p=>{fijo=p||await navigator.storage.persist().catch(()=>false);render()}).catch(()=>{});
 const instalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true||!/^(https?:)$/.test(location.protocol)||window.top!==window;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();pide=e;render()});
 addEventListener('appinstalled',()=>{pide=null;render()});
 // donde no se permite (vista previa de Claude) la app funciona igual, sin copia sin internet
-if('serviceWorker' in navigator&&window.top===window)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&window.top===window){const sw=navigator.serviceWorker;
+ // llegó una versión nueva: si todavía no tocó nada, se muestra ya; si está usando la app, no se la interrumpe
+ if(sw.controller)sw.addEventListener('controllerchange',()=>navigator.userActivation?.hasBeenActive?B.toast('Hay una versión nueva. La ves la próxima vez que abras la app.'):location.reload(),{once:true});
+ sw.register('sw.js').catch(()=>{})}
 const field=(path,val,type='text',extra='')=>`<input class="pin" data-p="${path}" type="${type}" value="${esc(val)}" ${type==='number'?'step="any" inputmode="decimal"':''} ${extra}>`;
 function drugRows(list,grp){return list.map((d,i)=>`<tr><td>${field(`${grp}.${i}.n`,d.n)}<small>${field(`${grp}.${i}.r`,d.r)}</small></td>
  <td>${d.id==='ati'?`<small>${esc(d.u)}</small>`:`${field(`${grp}.${i}.d`,d.d,'number','aria-label="Dosis"')}<select class="pin" data-p="${grp}.${i}.u" aria-label="Unidad">${['µg/kg','mg/kg'].map(u=>`<option ${u===d.u?'selected':''}>${u}</option>`).join('')}</select>`}</td>
@@ -45,7 +60,7 @@ document.addEventListener('click',async e=>{if(B.current()!=='ajustes')return;co
  if(t.id==='bkload'){let o;try{o=JSON.parse(B.$('#bk').value)}catch(err){B.toast('Ese texto no es una copia de Bisturí.');return}
   if(!o||o.app!=='bisturi'||typeof o.data!=='object'){B.toast('Ese texto no es una copia de Bisturí.');return}
   const ok=await B.dialog(`<h2>¿Restaurar la copia del ${esc(o.d||'')}?</h2><p>Reemplaza el progreso, las tarjetas, las notas y el protocolo de este navegador.</p>`,[['Cancelar',null],['Restaurar',1]]);
-  if(!ok)return;const L=Object.entries(o.data),buenos=L.filter(([k,v])=>forma(k,v)),antes=buenos.map(([k])=>[k,localStorage.getItem('bisturi.'+k)]);
+  if(!ok)return;const L=Object.entries(o.data||{}),buenos=L.map(([k,v])=>[k,limpio(k,v)]).filter(([,v])=>v!==undefined),antes=buenos.map(([k])=>[k,localStorage.getItem('bisturi.'+k)]);
   if(!buenos.length){B.toast('Esa copia no tiene datos que se puedan restaurar.');return}
   // o entra todo, o queda como estaba
   if(!buenos.every(([k,v])=>B.set(k,v))){antes.forEach(([k,v])=>{try{v==null?localStorage.removeItem('bisturi.'+k):localStorage.setItem('bisturi.'+k,v)}catch(e){}});B.toast('No se pudo restaurar: no hay espacio. Tu avance quedó como estaba.');return}

@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.sketchfab.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://media.sketchfab.com; media-src 'self' blob:; frame-src https://sketchfab.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bisturí</title>
 <meta name="claude:search" content="Curso práctico para estudiantes de veterinaria sobre la esterilización de gatas (ovariohisterectomía). Tiene una paciente, Luna, en once etapas de la consulta a su casa; ocho unidades; quirófano interactivo, modelos 3D del abdomen del gato, suturas, tejidos en fotos reales, simulador de anestesia, casos clínicos, repaso espaciado y progreso. Estilo clínico claro, en verde quirúrgico y salvia.">
@@ -22,31 +23,29 @@
 <div class="util"><button data-go="biblioteca">Biblioteca</button><button data-go="ajustes">Ajustes</button></div>
 </div></header>
 <div id="crumb" hidden></div>
+<div id="pval" role="note" hidden></div>
 <main id="app"><p>Cargando Bisturí…</p></main>
-<script src="js/core.js"></script>
-<script src="js/base.js"></script>
-<script src="js/caso-luna.js"></script>
-<script src="js/casos.js"></script>
-<script src="js/pacientes.js"></script>
-<script src="js/quiz.js"></script>
-<script src="js/quirofano.js"></script>
-<script src="js/modelos.js"></script>
-<script src="js/atlas3d.js"></script>
-<script src="js/tecnica.js"></script>
-<script src="js/tejidos.js"></script>
-<script src="js/roles.js"></script>
-<script src="js/repaso.js"></script>
-<script src="js/ajustes.js"></script>
-<script src="js/aprender.js"></script>
-<script src="js/ruta.js"></script>
-<script src="js/ruta2.js"></script>
-<script src="js/ruta3.js"></script>
-<script src="js/main.js"></script>
-<script>
-// si con mala señal no llegó algún archivo: un reintento solo y, si vuelve a fallar, un aviso en vez de la pantalla en blanco
-addEventListener('load',()=>setTimeout(()=>{let v=0;const ok=window.B&&B.current&&B.current();try{v=+sessionStorage.getItem('reint')||0;sessionStorage.setItem('reint',ok?0:v+1)}catch(e){v=1}
- if(ok)return;if(!v)return location.reload();
- document.getElementById('app').innerHTML='<h1 class="pagehead">No terminó de cargar</h1><p>Faltó una parte de la app, casi siempre por mala señal. Tu avance sigue guardado.</p><p><button class="btn" onclick="location.reload()">Volver a intentar</button></p>'},1200));
-</script>
+<!-- defer: con la regla de seguridad de arriba, sin él Chrome pide los archivos de a uno -->
+<script defer src="js/core.js"></script>
+<script defer src="js/base.js"></script>
+<script defer src="js/caso-luna.js"></script>
+<script defer src="js/casos.js"></script>
+<script defer src="js/pacientes.js"></script>
+<script defer src="js/quiz.js"></script>
+<script defer src="js/quirofano.js"></script>
+<script defer src="js/modelos.js"></script>
+<script defer src="js/atlas3d.js"></script>
+<script defer src="js/tecnica.js"></script>
+<script defer src="js/tejidos.js"></script>
+<script defer src="js/roles.js"></script>
+<script defer src="js/repaso.js"></script>
+<script defer src="js/ajustes.js"></script>
+<script defer src="js/aprender.js"></script>
+<script defer src="js/ruta.js"></script>
+<script defer src="js/ruta2.js"></script>
+<script defer src="js/ruta3.js"></script>
+<script defer src="js/fichas.js"></script>
+<script defer src="js/main.js"></script>
+<script defer src="js/arranque.js"></script>
 </body>
 </html>

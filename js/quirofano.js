@@ -237,7 +237,7 @@ musc_c:{v:'cierre',tool:'porta',t:'Cerrar los músculos',x:'Cerrá las capas mus
  hint:()=>[-20,0,20].map(d=>ghost([CEN[0],CEN[1]+d],6)).join(''),demo:()=>[{type:'tap',p:[CEN[0],CEN[1]-20]},{type:'tap',p:[CEN[0],CEN[1]+20]},{type:'fin'}]}
 };
 const musc=(g,k,nx)=>{const ps=g.path,a=ps[0],b=ps[ps.length-1];if(d2([(a[0]+b[0])/2,(a[1]+b[1])/2],CEN)>50)return er('Trabajá dentro de la abertura.');if(plen(ps)<30)return er('Separá con un movimiento más largo.');
- const f=FIB[k];if(angDiff(ang(a,b),f[0])>28)return er(`Cortaste las fibras del ${f[1]} en vez de separarlas: sus fibras van en dirección ${f[2]}. Cortarlas debilita la pared y sangra.`);
+ const f=FIB[k];if(angDiff(ang(a,b),f[0])>28)return er(`Cortaste las fibras del ${f[1]} en vez de separarlas: sus fibras van en dirección ${f[2]}. En esta práctica se separan, no se cortan.`);
  Q.s.layer=nx;return ok(nx==='open'?'Entraste a la cavidad.':`Separado. Abajo está el ${FIB[nx][1]}.`)};
 const fibLine=k=>{const a=FIB[k][0]*Math.PI/180;return line([CEN[0]-Math.cos(a)*35,CEN[1]-Math.sin(a)*35],[CEN[0]+Math.cos(a)*35,CEN[1]+Math.sin(a)*35])};
 const fibGhost=k=>{const p=fibLine(k);return `<path d="M${p[0][0]} ${p[0][1]} L${p[p.length-1][0]} ${p[p.length-1][1]}" class="gh"/>`};
@@ -471,7 +471,7 @@ function debrief(){
 function record(st,r){
  const pen={pos:3,tool:2,tej:8,crit:20}[r.sev]||3;Q.pts=Math.max(0,Q.pts-pen);
  Q.err.push({st:st.t,m:r.m,sev:r.sev,cat:r.cat});
- if(r.sev==='crit')B.addCard('qx:'+st.id,'En el quirófano: '+st.t+'. ¿Qué no hay que hacer?',r.m,'Quirófano');
+ if(r.sev==='crit')B.addCard('qx:'+st.id,'En el quirófano: '+st.t+'. ¿Qué no hay que hacer?',r.m,'Quirófano',['Un error crítico en ese paso',typeof st.x==='function'?st.x():st.x,r.m]);
 }
 function process(g,forced){
  const st=cur();if(!st||Q.fin||st.kind==='choice')return;
@@ -504,6 +504,7 @@ function choose(i){
  Q.msg={ok:1,m:st.done()};advance();draw();
 }
 function finish(){
+ if(!Q.help)Q.list.forEach(s=>{if(!Q.err.some(e=>e.st===s.t&&e.sev==='crit'))B.acierto('qx:'+s.id)});
  B.set('qxrun',null);Q.fin=true;Q.i=Q.list.length-1;
  const k=Q.tec==='L'?'qxL':'qxF';B.puntaje(k,'Quirófano, '+(Q.tec==='L'?'línea media':'flanco'),Q.pts);
  B.prog('quirofano',((B.get('qxL',0)?1:0)+(B.get('qxF',0)?1:0))/2);

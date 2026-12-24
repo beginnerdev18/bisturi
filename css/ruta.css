@@ -116,3 +116,14 @@ body>header{color:var(--ink);border-bottom:1px solid var(--line)}
 @media(min-width:1100px){.pgs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}.pgs .ptiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .home-hero .btn.lg{background:#fff;color:#0f4a43}.home-hero .btn.lg:hover{background:#dfe8e0}
 #app:focus{outline:0}
+.cal .n1{box-shadow:inset 0 -4px #b7791f}.cal .n2{box-shadow:inset 0 -4px #b3372b}
+.kvs dt{flex:none;max-width:45%}.kvs dd{flex:1;min-width:0;text-align:right}.dtab .eti{white-space:normal}
+/* aviso de validación, fichas de evidencia y grupos de progreso */
+#pval:not([hidden]){display:flex;align-items:center;gap:4px 12px;max-width:1240px;margin:4px auto 0;padding:0 18px;font-size:14px;color:var(--mute);line-height:1.5}#pval b{color:light-dark(#7d4f0c,#ecc27a)}
+#pval button{flex:none;background:none;border:0;padding:8px 4px;min-height:44px;font-weight:600;color:light-dark(var(--drape),#8fd8d1);text-decoration:underline;text-underline-offset:3px}
+@media(min-width:900px){#pval{padding:0 28px}}
+.wk summary .eti{margin-left:6px}.wk>.acts{margin-bottom:16px}.ficha{padding:14px 0;border-top:1px solid var(--line)}.ficha h3{font-size:17px;margin:0 0 4px}.ficha p{margin:6px 0}.ficha summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--mute);font-size:14.5px}
+.difs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:0 34px}
+.grupo{font-size:17px;margin:18px 0 0}.grupo span{color:var(--mute);font-weight:400}.grupo+.comps{margin:4px 0 14px}
+.unis .eti{flex:none;max-width:44%;white-space:normal;text-align:center}
+@media print{#pval{display:none!important}}

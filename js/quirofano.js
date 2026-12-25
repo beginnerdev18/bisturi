@@ -1,4 +1,4 @@
-/* Quirófano: la cirugía se hace con gestos sobre el campo (incisión, gancho, pinzas, ligadura, corte y cierre) */
+/* Quirófano: la cirugía se hace con gestos sobre el campo. Acá están los pasos y sus reglas; el tejido lo dibuja campo3d.js */
 (()=>{
 const B=window.B,{esc}=B;
 const d2=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -426,165 +426,282 @@ function scene(){
 /* ---------- interfaz ---------- */
 const cur=()=>Q.list[Q.i];
 const need=st=>[].concat(st.tool||[]);
-// la cirugía en curso se guarda; los pasos se rearman por id
-const keep=()=>B.set('qxrun',{...Q,list:Q.list.map(s=>typeof s==='string'?s:[s.id,s.side])});
+const C=()=>B.campo,con3d=()=>C()?.listo();
+// la cirugía en curso se guarda; los pasos se rearman por id. Una práctica suelta no pisa la que está en pausa
+const keep=()=>{if(!Q.solo)B.set('qxrun',{...Q,list:Q.list.map(s=>typeof s==='string'?s:[s.id,s.side])})};
 const saved=()=>{const r=B.get('qxrun',null);if(!r||!Array.isArray(r.list))return null;r.list=r.list.map(s=>typeof s==='string'?s:mk(s[0],s[1]));return r};
+
+/* dónde se acerca la cámara en cada paso: centro, ancho y alto en unidades del campo */
+function encuadre(){
+ const st=cur()||{},id=st.id,v=Q.s.view,i=Q.s.inc,F=(x,y,w,h)=>({x:v==='organ'&&Q.side===2?800-x:x,y,w,h});
+ if(id==='hemost'&&Q.bleed){const [x,y]=bxy();return {x,y,w:250,h:250}}
+ if(v==='abord'){if(!i)return id==='marcas'?F(400,335,300,390):F(400,342,150,150);const m=(i[0][1]+i[1][1])/2,l=i[1][1]-i[0][1];return id==='tatuaje'?F(412,m,130,l+44):F(400,m,92,l+30)}
+ if(v==='flanco')return Q.s.marks.length<3?F(430,285,410,420):id==='piel_f'?F(485,283,190,170):id==='gancho_f'?F(495,245,190,220):F(485,283,110,112);
+ if(v==='corte')return F(400,318,664,520);
+ if(v==='organ')return Q.s.intest?F(445,425,330,370):id==='seguir'?F(470,405,250,390):id==='susp'?F(545,165,280,310):/^contra/.test(id)?F(410,460,280,290):F(385,150,260,290);
+ if(v==='utero')return id==='ancho'?F(400,325,420,330):F(410,445,180,180);
+ return v==='pieza'?F(400,300,610,440):F(410,320,770,520);
+}
+// nombres de lo que se ve, con su línea; en la modalidad realista arrancan apagados
+const PED=pedP;
+function nombres(){
+ const st=cur()||{},id=st.id,v=Q.s.view,i=Q.s.inc,l=Q.s.layer,cl=Q.s.cl;
+ if(v==='abord'){if(!i)return [['ombligo',[404,215],[34,-14]],...(Q.s.marks.length||id==='piel'?[]:[['pubis',[404,474],[34,12]]])];const m=(i[0][1]+i[1][1])/2;if(cl.skin)return [['herida cerrada',[401,m],[20,-12]]];if(cl.sc)return [['borde de la piel',[403,m],[18,-12]]];
+  return l==='piel'?[['grasa subcutánea',[401,m],[20,-12]]]:l==='open'&&!cl.alba?[['epiplón (omento)',[401,m],[18,-14]],['línea alba, cortada',[408,m+16],[14,12]]]:[['línea alba',[400,m-6],[20,-14]],['músculo recto',[407,m+16],[14,12]]]}
+ if(v==='flanco'){if(Q.s.marks.length<3)return [];if(!i)return [['centro del triángulo',CEN,[46,-30]]];return FIB[l]?[[FIB[l][1],[487,275],[20,-22]]]:[]}
+ if(v==='organ'){if(Q.s.intest)return [];const o=O(),r=[['ovario',OV,[46,22]]];if(id==='seguir'||/^contra/.test(id))r.push(['cuerno uterino',[518,400],[-60,34]]);if(!o.susp)r.push(['ligamento suspensorio',[585,99],[-40,62]]);if(id!=='seguir'&&!/^contra/.test(id))r.push(['pedículo ovárico',PED(.72),[-26,54]]);if(id==='ventana')r.push(['mesovario',[372,250],[-24,34]]);return r}
+ if(v==='utero')return [['cuerpo uterino',[400,390],[34,-20]],['cérvix',[404,500],[34,10]],...(id==='ancho'?[['ligamento ancho',[590,340],[-10,96]],['ovario',[580,172],[-54,-22]]]:[])];
+ if(v==='pieza')return [['ovario',[580,172],[0,-34]],['ovario',[220,172],[0,-34]],['cuerpo uterino',[400,410],[52,24]]];
+ if(v==='conteo')return [['mesa de instrumental',[90,100],[60,-22]],['balde',[630,292],[0,-22]]];
+ if(v==='corte')return [['incisión (ventral)',[400,84],[64,-14]],['intestino',[400,300],[0,0]],['cuerno izquierdo',[600,410],[0,-46]],['cuerno derecho',[200,410],[0,-46]],['riñón',[540,470],[0,46]],['columna (dorsal)',[400,530],[0,38]]];
+ return []}
+function rotulos(f){
+ const sv=B.$('#qx'),W=sv.clientWidth||360,H=sv.clientHeight||360,z=Math.max(f.w/W,f.h/(H-46)),fs=12*z,cy=f.y-23*z,x0=f.x-W*z/2+6*z,x1=f.x+W*z/2-6*z,y0=cy-H*z/2+(W>700?84:58)*z,y1=cy+H*z/2-34*z,mir=Q.s.view==='organ'&&Q.side===2;let h='';
+ if(Q.s.view==='abord'){h+=Q.s.marks.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${4*z}" fill="#6a2ca0"/>`).join('');if(Q.s.marks.length===2&&!Q.s.inc)h+=`<g class="tz"><path d="M330 ${T1}H470M330 ${T2}H470"/></g><text x="${400+20*z}" y="${T1-6*z}" font-size="${fs}" class="ql">tercio medio</text>`}
+ if(Q.s.view==='flanco'&&!Q.s.inc){const L={costilla:[275,300],cresta:CREST,'trocánter':TROCH};h+=Q.s.marks.map(m=>`<circle cx="${L[m][0]}" cy="${L[m][1]}" r="${5*z}" fill="#6a2ca0"/>`).join('');if(Q.s.marks.length===3)h+=`<g class="tz"><path d="M275 300 L${CREST.join(' ')} L${TROCH.join(' ')}Z"/></g>`;h+=`<text x="250" y="${90}" font-size="${fs}" class="ql">craneal ←</text><text x="560" y="90" font-size="${fs}" class="ql">→ caudal</text>`}
+ if(Q.nom)for(const [t,a,d] of nombres()){const x=mir?800-a[0]:a[0],dx=(mir?-d[0]:d[0])*Math.min(1,z*1.5),dy=d[1]*Math.min(1,z*1.5),bx=x+dx,by=B.clamp(a[1]+dy,y0,y1),an=t.length*fs*.56+12*z,q=B.clamp(d[0]===0?bx-an/2:dx<0?bx-an:bx,x0,x1-an);if(a[1]<y0-30*z||a[1]>y1+20*z)continue;if(d[0]||d[1])h+=`<path d="M${x} ${a[1]} L${B.clamp(bx,q,q+an)} ${by}" class="qg"/><circle cx="${x}" cy="${a[1]}" r="${2.2*z}" fill="#fff"/>`;h+=`<rect x="${q}" y="${by-fs*.85}" width="${an}" height="${fs*1.6}" rx="${fs*.8}" class="qc"/><text x="${q+an/2}" y="${by+fs*.32}" font-size="${fs}" text-anchor="middle" class="ql">${t}</text>`}
+ return h;
+}
 function draw(){
- if(!stage)return;
+ if(!stage||Q.mudo)return;
  if(!Q.fin)keep();
- B.$('#scene').innerHTML=scene();
+ const f=encuadre();
+ if(con3d()){B.$('#scene').innerHTML='';C().pinta(Q,cur()?.id,f)}
+ else if(sin3d){B.$('#scene').innerHTML=scene();B.$('#qx').setAttribute('viewBox','0 0 800 600')}
  const st=cur();let gh='';
  if(st&&Q.diff==='guiado'&&st.hint&&!Q.fin){try{gh=st.hint()}catch(e){}if(st.v==='organ'&&Q.side===2)gh=`<g transform="translate(800 0) scale(-1 1)">${gh}</g>`}
  B.$('#ghost').innerHTML=gh;drawBlood();hud();
+ if(con3d())B.$('#etq').innerHTML=Q.fin?'':rotulos(f);   // después de la tarjeta: ella decide cuánto espacio le queda al campo
 }
-function drawBlood(){const b=Q.bleed,el=B.$('#fx');if(!el)return;if(!b){el.innerHTML='';return}
+function drawBlood(){const b=Q.bleed,el=B.$('#fx');if(!el||con3d()){if(el)el.innerHTML='';return}if(!b){el.innerHTML='';return}
  const x=b.side2&&Q.s.view==='organ'?800-b.x:b.x;
  el.innerHTML=`<circle cx="${x}" cy="${b.y}" r="${b.r}" fill="url(#blood)" opacity="${b.fade?Math.max(0,1-b.fade/6):1}"/>`}
+const vitales=()=>{const v=Q.vit;return `<span>FC<b class="${v.hr>180||v.hr<100?'al':''}">${Math.round(v.hr)}</b></span><span>SpO₂<b>${v.sp}</b></span><span>EtCO₂<b>${v.co}</b></span><span>°C<b>${B.num(v.t,1)}</b></span>`};
 function hud(){
- const st=cur(),h=B.$('#hud');if(!h)return;
- if(Q.fin){h.innerHTML=debrief();return}
- const n=Q.list.length,need1=need(st);
- const x=typeof st.x==='function'?st.x():st.x;
- h.innerHTML=`<div class="qstep"><span>Paso ${Q.i+1} de ${n}${st.side?` · ovario ${Q.side===1?'izquierdo':'derecho'}`:''}</span><span>${CASOS[Q.caso].n}</span></div>
- <h2>${esc(st.t)}</h2><p>${esc(x)}</p>${B.terms(st.t+' '+x)}
+ const st=cur(),h=B.$('#hud');if(!h)return;const sala=B.$('.qroom');sala.classList.toggle('fin',!!Q.fin);
+ if(Q.fin){h.innerHTML=debrief();h.scrollTop=0;return}
+ const n=Q.list.length,need1=need(st),x=typeof st.x==='function'?st.x():st.x,g=Q.diff==='guiado';
+ B.$('#qn').innerHTML=Q.solo?`<b>Práctica suelta</b><span>${esc(st.t)}</span>`:`<b>Paso ${Q.i+1} de ${n}</b><span>${st.side?`Ovario ${Q.side===1?'izquierdo':'derecho'}`:CASOS[Q.caso].n}</span>`;B.$('#qbar').style.width=(Q.solo?100:Q.i/n*100)+'%';
+ const ab=h.querySelector('.qmas')?.open&&h.dataset.p===st.id;h.dataset.p=st.id;
+ h.innerHTML=`${Q.msg?`<div class="qmsg ${Q.msg.ok?'ok':Q.msg.warn?'mid':'bad'}" role="status"><span>${Q.msg.sev==='crit'?'<b>Error crítico.</b> ':''}${esc(Q.msg.m)}</span></div>`:''}
+ <h2>${esc(st.t)}</h2><p class="qx1">${esc(x)}${g&&need1.length?` <b class="needt">Usá: ${need1.map(t=>TN[t]).join(' o ')}.</b>`:''}</p>
  ${st.kind==='choice'?`<div class="opts">${st.opts().map((o,i)=>`<button class="opt" data-ch="${i}"><span class="k">${'AB'[i]}</span><span>${esc(o[0])}</span></button>`).join('')}</div>`:''}
- ${B.ANAT[st.id]?`<details class="wk anat"><summary>Qué estructura es</summary><p>${B.ANAT[st.id][0]}</p>${B.refs(B.ANAT[st.id][2])}</details>`:''}
- ${Q.diff==='guiado'&&need1.length?`<p class="needt">Instrumento: <b>${need1.map(t=>TN[t]).join(' o ')}</b></p>`:''}
  ${st.kind==='taps'?`<div class="acts"><button class="btn" id="qfin">Listo</button><button class="btn ghost" id="qundo">Quitar el último</button></div>`:''}
- ${Q.msg?`<div class="qmsg ${Q.msg.ok?'ok':Q.msg.warn?'mid':'bad'}" role="status">${Q.msg.sev==='crit'?'<b>Error crítico.</b> ':''}${esc(Q.msg.m)}</div>`:''}
- <div class="qmon"><canvas id="qecg" width="300" height="60" aria-hidden="true"></canvas><div class="qv"><span>FC<b class="${Q.vit.hr>180||Q.vit.hr<100?'al':''}">${Math.round(Q.vit.hr)}</b></span><span>SpO₂<b>${Q.vit.sp}</b></span><span>EtCO₂<b>${Q.vit.co}</b></span><span>T °C<b>${B.num(Q.vit.t,1)}</b></span></div></div>
- <div class="acts">${st.kind!=='choice'?`<button class="btn ghost" id="qdemo">Ver cómo se hace</button>`:''}<button class="btn ghost" data-open="modelo:${st.side?'dig.15':st.v==='organ'?'dig.11':Q.tec==='L'?'esq.8':'esq.7'}" data-from="qx">Ubicarme en 3D</button><span class="sp"></span><span class="mute">Puntaje ${Q.pts}</span><button class="btn ghost" id="qmenu">Pausar</button></div>`;
- startEcg();
+ <div class="qfila">${st.kind!=='choice'?`<button class="btn ghost sm" id="qdemo">Ver cómo se hace</button>`:''}<details class="qmas" ${ab?'open':''}><summary>Por qué</summary>${B.ANAT[st.id]?`<p>${B.ANAT[st.id][0]}</p>${B.refs(B.ANAT[st.id][2])}`:''}${B.terms(st.t+' '+x)}<div class="acts"><button class="btn ghost sm" data-open="modelo:${st.side?'dig.15':st.v==='organ'?'dig.11':Q.tec==='L'?'esq.8':'esq.7'}" data-from="qx">Ubicarme en 3D</button><span class="mute">Puntaje ${Q.pts}</span></div></details></div>`;
+ const t=B.$('#qtray');t.hidden=st.kind==='choice';
+ if(g&&need1.length&&st.id!==verTool){verTool=st.id;const b=t.querySelector(`[data-tool=${need1[0]}]`);if(b)t.scrollTo({left:b.offsetLeft-t.clientWidth/2+b.clientWidth/2,behavior:B.reduced?'auto':'smooth'})}
+ t.querySelectorAll('.qtool').forEach(b=>b.classList.toggle('pide',g&&need1.includes(b.dataset.tool)&&!need1.includes(Q.tool)));
 }
+let verTool='';
+const REPETIBLE=e=>e.id&&!['hemost','religar','buscar','intest'].includes(e.id);
 function debrief(){
+ if(Q.solo)return `<div class="qfinc"><span class="qok" aria-hidden="true"></span><h2>${Q.solo.err?'Paso resuelto':'Paso bien hecho'}</h2><p>${Q.solo.err?`Te salió después de ${Q.solo.err} ${Q.solo.err===1?'error':'errores'}. Repetilo hasta que salga a la primera.`:'A la primera. Es lo que buscamos.'}</p><p class="mute">Es práctica suelta: no cambia tu puntaje de cirugía.</p>
+ <div class="acts"><button class="btn" id="qrep">Repetir este paso</button>${Q.solo.cola?.length?`<button class="btn" id="qsig">Seguir con el próximo error (${Q.solo.cola.length})</button>`:''}<button class="btn ghost" id="qmenu">Terminar</button></div></div>`;
  const by=c=>Q.err.filter(e=>e.cat===c).length,crit=Q.err.filter(e=>e.sev==='crit');
  const min=Math.round((Date.now()-Q.t0)/60000);
- const row=(n,v,max)=>`<div class="r"><span>${n}</span><div class="t"><i style="width:${Math.max(0,100-v*100/max)}%"></i></div><b>${v}</b></div>`;
- return `<h2>${crit.length?`${crit.length} error${crit.length>1?'es críticos':' crítico'}`:Q.pts>=85?'Cirugía terminada con pocos errores':'Cirugía terminada'}</h2>
+ const row=(n,v,max)=>`<div class="r"><span>${n}</span><div class="t"><i style="width:${Math.min(100,v*100/max)}%"></i></div><b>${v}</b></div>`;
+ const rep=[...new Map(Q.err.filter(REPETIBLE).map(e=>[e.id+e.side,e])).values()];
+ return `<h2>${crit.length?`${crit.length} error${crit.length>1?'es críticos':' crítico'}`:Q.pts>=85?'Cirugía terminada con pocos errores':'Cirugía terminada'}</h2>${Q.parcial?'<p class="mute">Empezaste desde la mitad: es práctica y no cuenta como cirugía completa.</p>':''}
  <div class="stat"><div><b>${Q.pts}</b><span>puntaje</span></div><div><b>${min} min</b><span>tiempo</span></div><div><b>${Q.err.length}</b><span>errores</span></div><div><b>${Q.help}</b><span>ayudas</span></div></div>
+ ${rep.length?`<div class="acts"><button class="btn" id="qfallas">Practicar solo lo que falló (${rep.length})</button></div>`:''}
  <h3 class="ckh">Errores por tipo</h3><div class="pbars" style="margin-top:6px">${row('Precisión',by('pos'),6)}${row('Respeto del tejido',by('tej'),3)}${row('Instrumental',by('tool'),5)}${row('Seguridad',by('seg')+by('crit'),2)}</div>
- ${Q.err.length?`<div class="errs">${Q.err.map(e=>`<details><summary>${e.sev==='crit'?'<span class="critag">crítico</span> ':''}${esc(e.st)}</summary><p>${esc(e.m)}</p></details>`).join('')}</div>`:(Q.help?`<p>Sin errores, con ${Q.help} ${Q.help===1?'ayuda':'ayudas'}. El próximo paso es hacerla sin «Ver cómo se hace».</p>`:'<p>Sin errores ni ayudas. Mide la secuencia y las decisiones: la destreza de las manos se aprende con práctica supervisada.</p>')}
- <div class="acts"><button class="btn" id="qagain">Operar de nuevo</button><button class="btn ghost" id="qmenu">Cambiar técnica o paciente</button><button class="btn ghost" data-go="tecnica">Practicar nudos y suturas</button></div>`;
+ ${Q.err.length?`<div class="errs">${Q.err.map((e,i)=>`<details><summary>${e.sev==='crit'?'<span class="critag">crítico</span> ':''}${esc(e.st)}</summary><p>${esc(e.m)}</p>${REPETIBLE(e)?`<button class="btn ghost sm" data-rep="${i}">Repetir este paso</button>`:''}</details>`).join('')}</div>`:(Q.help?`<p>Sin errores, con ${Q.help} ${Q.help===1?'ayuda':'ayudas'}. El próximo paso es hacerla sin «Ver cómo se hace».</p>`:'<p>Sin errores ni ayudas. Mide la secuencia y las decisiones: la destreza de las manos se aprende con práctica supervisada.</p>')}
+ <div class="acts"><button class="btn ${rep.length?'ghost':''}" id="qagain">Operar de nuevo</button><button class="btn ghost" id="qmenu">Cambiar técnica o paciente</button><button class="btn ghost" data-go="tecnica">Practicar nudos y suturas</button></div>`;
 }
+
+/* ---------- empezar en otro punto ---------- */
+// hace en silencio los pasos previos, con sus gestos correctos, hasta llegar al pedido
+function adelanta(id,side){
+ Q.mudo=true;for(let n=0;n<120&&cur()&&!(cur().id===id&&(!side||cur().side===side));n++){const st=cur();if(st.kind==='choice'){st.done();advance();continue}for(const g of st.demo()){Q.tool=g.tool||need(st)[0];process({dur:600,...g},Q.tool);if(cur()!==st)break}}
+ Q.mudo=false;Q.tool=null;Q.msg=null;Q.err=[];Q.pts=100;Q.help=0;Q.spike=0;Q.vit.hr=150;return cur()?.id===id}
+const PARTES=tec=>[[tec==='L'?'marcas':'triangulo',0,'Abrir','Referencias, piel y capas hasta la cavidad'],['seguir',1,'Primer ovario','Ligamento suspensorio, tres pinzas, ligadura y corte'],[tec==='L'?'contra':'contra_f',0,'El otro ovario','Encontrar el otro cuerno y repetir la técnica'],['ancho',0,'Útero','Ligamento ancho y cuerpo uterino'],['pieza',0,'Revisar y cerrar','Pieza, conteo de gasas y cierre por capas']];
+const parteDe=()=>{const P=PARTES(Q.tec),at=P.map(([id,s])=>Q.list.findIndex(x=>x.id===id&&(!s||x.side===s)));let k=0;at.forEach((a,i)=>{if(a>=0&&Q.i>=a)k=i});return P[k]};
+function desde(tec,diff,caso,id,side){Q=newQ(tec,diff,caso);if(id&&id!=='marcas'&&id!=='triangulo'){adelanta(id,side);Q.parcial=1;Q.r=newQ(tec,diff,caso).r;Q.r.intest=false}room(B.$('#app'))}
+function suelto(e,cola){const {tec,caso}=Q;Q=newQ(tec,'guiado',caso);adelanta(e.id,e.side);Q.solo={id:e.id,side:e.side||0,err:0,resta:Q.list.length-Q.i-1,cola:cola||[]};room(B.$('#app'))}
 
 /* ---------- lógica de acciones ---------- */
 function record(st,r){
+ if(Q.mudo)return;if(Q.solo)Q.solo.err++;
  const pen={pos:3,tool:2,tej:8,crit:20}[r.sev]||3;Q.pts=Math.max(0,Q.pts-pen);
- Q.err.push({st:st.t,m:r.m,sev:r.sev,cat:r.cat});
+ Q.err.push({st:st.t,m:r.m,sev:r.sev,cat:r.cat,id:st.id,side:st.side||0});
  if(r.sev==='crit')B.addCard('qx:'+st.id,'En el quirófano: '+st.t+'. ¿Qué no hay que hacer?',r.m,'Quirófano',['Un error crítico en ese paso',typeof st.x==='function'?st.x():st.x,r.m]);
 }
+const SUENA={hemo:'pinza',metz:'tijera',mayo:'tijera',porta:'pinza',dedo:'gasa',adson:'tomar',gasas:'gasa',bisturi:'gasa',snook:'tomar',tinta:'gasa'};
 function process(g,forced){
  const st=cur();if(!st||Q.fin||st.kind==='choice')return;
- const tool=forced||Q.tool;
- if(!tool){B.toast('Primero elegí un instrumento de la bandeja.');return}
+ const tool=forced||Q.tool;const fin=(r,b)=>{if(con3d()&&!Q.mudo)C().arriba(b);if(!Q.mudo&&!b)tacto(r?.sev==='crit'?[60,50,120]:45)};
+ if(!tool){B.toast('Primero elegí un instrumento de la bandeja.');fin(0,1);return}
  if(g.type!=='fin'&&!need(st).includes(tool)){
   const w=st.wrong?.(tool);const r=w||er(`Ese instrumento no corresponde. Para «${st.t}» se usa: ${need(st).map(t=>TN[t]).join(' o ')}.`,'tool','tool');
-  record(st,r);Q.msg=r;draw();return}
+  record(st,r);Q.msg=r;fin(r,0);draw();return}
  let gg=g;if(st.v==='organ'&&Q.side===2&&!forced&&g.type!=='fin')gg=g.type==='tap'?{...g,p:[800-g.p[0],g.p[1]]}:{...g,path:g.path.map(p=>[800-p[0],p[1]])};
- if(g.type!=='fin'&&st.kind==='drag'&&gg.type==='tap'&&st.id!=='ancho'){Q.msg=er('Este paso se hace arrastrando, no con un toque.');draw();return}
+ if(g.type!=='fin'&&st.kind==='drag'&&gg.type==='tap'&&st.id!=='ancho'){Q.msg=er('Este paso se hace arrastrando, no con un toque.');fin(0,0);draw();return}
  if(g.type!=='fin'&&st.kind==='tap'&&gg.type==='drag'){gg={type:'tap',p:gg.path[gg.path.length-1]}}
  const r=g.type==='fin'?st.fin():st.act(gg);
+ if(!Q.mudo&&(r.ok||r.partial)&&g.type!=='fin'){son(SUENA[tool]);tacto(12)}
+ fin(r,!!(r.ok||r.partial));
  if(r.partial){Q.msg={ok:1,m:r.m};draw();return}
  if(!r.ok){record(st,r);Q.msg=r;if(r.advance)advance();draw();return}
  if(r.warn)record(st,{m:r.m,sev:'pos',cat:'pos'});
- Q.msg={ok:!r.warn,warn:r.warn,m:r.m};advance();draw();
+ Q.msg={ok:!r.warn,warn:r.warn,m:r.m};advance(1);draw();
 }
-function advance(){
+function advance(bien){
  Q.i++;Q.taps=[];
  const st=cur();
+ if(Q.solo&&bien&&Q.list.length-Q.i<=Q.solo.resta){Q.fin=true;Q.i--;return}
  if(st==='INTEST'){if(Q.r.intest){Q.list[Q.i]=mk('intest');Q.s.intest=true}else Q.list.splice(Q.i,1)}
  if(Q.i>=Q.list.length){finish();return}
  if(cur().v&&!['cierre','abord2'].includes(cur().v))Q.s.view=cur().v;
+ if(['cierre','abord2'].includes(cur().v))Q.s.view=Q.tec==='L'?'abord':'flanco';
  if(['alba','musc_c'].includes(cur().id))Q.s.cl.bites=[];
- B.hot.qx={tec:Q.tec,diff:Q.diff,caso:Q.caso};B.saveHot();
+ if(Q.mudo)return;B.hot.qx={tec:Q.tec,diff:Q.diff,caso:Q.caso};B.saveHot();
 }
 function choose(i){
  const st=cur(),o=st.opts()[i];
- if(!o[1]){const r=er(o[3]||'No es correcto.',o[2]||'pos');record(st,r);Q.msg=r;draw();return}
- Q.msg={ok:1,m:st.done()};advance();draw();
+ if(!o[1]){const r=er(o[3]||'No es correcto.',o[2]||'pos');record(st,r);Q.msg=r;tacto(45);draw();return}
+ Q.msg={ok:1,m:st.done()};advance(1);draw();
 }
 function finish(){
+ Q.i=Q.list.length-1;Q.fin=true;if(Q.solo)return;B.set('qxrun',null);if(Q.parcial)return;
  if(!Q.help)Q.list.forEach(s=>{if(!Q.err.some(e=>e.st===s.t&&e.sev==='crit'))B.acierto('qx:'+s.id)});
- B.set('qxrun',null);Q.fin=true;Q.i=Q.list.length-1;
  const k=Q.tec==='L'?'qxL':'qxF';B.puntaje(k,'Quirófano, '+(Q.tec==='L'?'línea media':'flanco'),Q.pts);
  B.prog('quirofano',((B.get('qxL',0)?1:0)+(B.get('qxF',0)?1:0))/2);
 }
+let mostrando=false;
 async function demo(){
- const st=cur();if(!st?.demo)return;Q.help++;Q.pts=Math.max(0,Q.pts-2);
- const gs=st.demo();
- for(const g of gs){
-  const tool=g.tool||need(st)[0];Q.tool=tool;tray();
-  if(g.type==='drag'){const scr=st.v==='organ'&&Q.side===2?g.path.map(p=>[800-p[0],p[1]]):g.path;await animTrail(scr);process({type:'drag',path:g.path,dur:g.dur||600},tool)}
-  else if(g.type==='tap'){const p=st.v==='organ'&&Q.side===2?[800-g.p[0],g.p[1]]:g.p;await animTrail([p,p]);process(g,tool)}
+ const st=cur();if(!st?.demo||mostrando)return;mostrando=true;Q.help++;Q.pts=Math.max(0,Q.pts-2);const q=Q;
+ try{for(const g of st.demo()){
+  const tool=g.tool||need(st)[0];Q.tool=tool;tray();const mir=st.v==='organ'&&Q.side===2,M=p=>mir?[800-p[0],p[1]]:p;
+  if(g.type==='drag'){await animTrail(g.path.map(M),g.dur||(g.path.length>14?1500:900));if(Q!==q||!stage)return;process({type:'drag',path:g.path,dur:g.dur||600},tool)}
+  else if(g.type==='tap'){await animTrail([M(g.p)],260);if(Q!==q||!stage)return;process(g,tool)}
   else process(g,tool);
   if(cur()!==st)break;
- }
+ }}finally{mostrando=false}
 }
-function animTrail(ps){return new Promise(res=>{const tr=B.$('#trail');if(!tr){res();return}let i=0;const step=()=>{i=Math.min(ps.length,i+1);tr.setAttribute('points',ps.slice(0,i).map(p=>p.join(',')).join(' '));if(i<ps.length&&!B.reduced)setTimeout(step,35);else setTimeout(()=>{tr.setAttribute('points','');res()},180)};step()})}
+// muestra el gesto con el instrumento de verdad, a velocidad de mano
+function animTrail(ps,ms){return new Promise(res=>{if(B.reduced||!con3d()){res();return}const L=[0];for(let i=1;i<ps.length;i++)L.push(L[i-1]+d2(ps[i],ps[i-1]));const T=L[L.length-1]||1,en=k=>{const x=T*k;let i=1;while(i<ps.length-1&&L[i]<x)i++;if(ps.length<2)return ps[0];const u=B.clamp((x-L[i-1])/((L[i]-L[i-1])||1),0,1);return [0,1].map(a=>ps[i-1][a]+(ps[i][a]-ps[i-1][a])*u)};
+ const t0=performance.now();C().donde(ps[0]);C().foco(true);setTimeout(()=>{if(!stage)return res();C().abajo(ps[0],Q.tool,false);roce(1);const f=t=>{if(!stage)return res();const k=B.clamp((t-t0-420)/ms,0,1),e=k*k*(3-2*k);C().mueve(en(e));if(k<1)requestAnimationFrame(f);else{roce(0);setTimeout(res,120)}};requestAnimationFrame(f)},420)})}
+
+/* ---------- sonido y tacto ---------- */
+const A={ctx:null,b:{},n:null,on:()=>B.get('qson',1)!==0};
+const SON=['tomar','corte','gasa','tijera','pinza','rasga','sala'];
+async function oye(){if(!A.on()||!window.AudioContext)return;if(!A.ctx){A.ctx=new AudioContext();await Promise.all(SON.map(async n=>{try{A.b[n]=await A.ctx.decodeAudioData(await(await fetch(`qx/${n}.mp3`)).arrayBuffer())}catch(e){}}))}if(A.ctx.state==='suspended')A.ctx.resume();ambiente(true)}
+function son(n,v=1,loop){if(!A.ctx||!A.on()||!A.b[n])return null;const s=A.ctx.createBufferSource(),g=A.ctx.createGain();s.buffer=A.b[n];s.loop=!!loop;g.gain.value=v;s.connect(g).connect(A.ctx.destination);s.start();return {s,g}}
+function ambiente(si){if(si&&!A.sala&&stage)A.sala=son('sala',.35,1);if(!si&&A.sala){A.sala.s.stop();A.sala=null}}
+let roza=null;
+function roce(si){if(roza){const r=roza;roza=null;r.g.gain.linearRampToValueAtTime(0,A.ctx.currentTime+.12);setTimeout(()=>r.s.stop(),160)}if(!si)return;const id=cur()?.id,n=Q.tool==='bisturi'?'corte':/metz|mayo/.test(Q.tool)?'tijera':id==='ancho'||id==='susp'?'rasga':null;if(n)roza=son(n,n==='rasga'?.7:.9,1)}
+// el pitido sigue la frecuencia y baja de tono con la saturación, como un monitor
+let latido=0;function pip(){clearTimeout(latido);if(!stage||!Q||Q.fin)return;latido=setTimeout(pip,60000/Q.vit.hr);if(!A.ctx||!A.on()||document.hidden)return;const o=A.ctx.createOscillator(),g=A.ctx.createGain(),t=A.ctx.currentTime;o.frequency.value=880-(98-Q.vit.sp)*22;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.028,t+.008);g.gain.setValueAtTime(.028,t+.055);g.gain.linearRampToValueAtTime(0,t+.08);o.connect(g).connect(A.ctx.destination);o.start(t);o.stop(t+.09)}
+const tacto=p=>{if(B.get('qson',1)!==0||B.get('qvib',1))try{navigator.userActivation?.hasBeenActive!==false&&navigator.vibrate?.(p)}catch(e){}};
 
 /* ---------- monitor y sangrado en el tiempo ---------- */
 function startEcg(){
  cancelAnimationFrame(raf);const c=B.$('#qecg');if(!c)return;const g=c.getContext('2d'),W=c.width,H=c.height;let x=0,py=H/2,ph=0,last=performance.now();
  const wave=p=>{p%=1;if(p>.15&&p<.18)return -.15;if(p>=.18&&p<.21)return 1;if(p>=.21&&p<.24)return -.3;if(p>.4&&p<.55)return Math.sin((p-.4)/.15*Math.PI)*.2;return 0};
- g.fillStyle='#04100f';g.fillRect(0,0,W,H);if(B.reduced)return;
- const f=t=>{const dt=Math.min(50,t-last);last=t;for(let s=0;s<dt/16;s++){ph+=Q.vit.hr/60/(W/1.6);g.fillStyle='#04100f';g.fillRect(x+1,0,8,H);const y=H*.6-wave(ph)*H*.5;g.strokeStyle=Q.vit.hr>200?'#ff8a70':'#4dffa6';g.lineWidth=2;g.beginPath();g.moveTo(x,py);g.lineTo(x+1,y);g.stroke();py=y;x=(x+1)%W}raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);
+ g.clearRect(0,0,W,H);if(B.reduced)return;
+ const f=t=>{const dt=Math.min(50,t-last);last=t;if(!Q)return;for(let s=0;s<dt/16;s++){ph+=Q.vit.hr/60/(W/1.6);g.clearRect(x+1,0,8,H);const y=H*.72-wave(ph)*H*.6;g.strokeStyle=Q.vit.hr>200?'#ff8a70':'#4dffa6';g.lineWidth=2;g.beginPath();g.moveTo(x,py);g.lineTo(x+1,y);g.stroke();py=y;x=(x+1)%W}raf=requestAnimationFrame(f)};raf=requestAnimationFrame(f);
 }
 function tickF(){
  if(!Q||Q.fin)return;const v=Q.vit,b=Q.bleed;
  let target=150+(b&&b.on?Math.min(70,b.r):0)+(Q.spike>0?60:0);if(Q.spike>0)Q.spike--;
  v.hr+=(target-v.hr)*.3;v.t=Math.max(35,v.t-.0015);v.co=Math.round(40+(Q.spike>0?-4:0));
  if(b){if(b.on){b.r=Math.min(70,b.r+2.2*b.rate);Q.pts=Math.max(0,Q.pts-(b.r>40?1:0))}else if(b.fade){b.fade++;if(b.fade>6)Q.bleed=null}drawBlood()}
- const q=B.$('.qv');if(q)q.innerHTML=`<span>FC<b class="${v.hr>200?'al':''}">${Math.round(v.hr)}</b></span><span>SpO₂<b>${v.sp}</b></span><span>EtCO₂<b>${v.co}</b></span><span>T °C<b>${B.num(v.t,1)}</b></span>`;
+ const q=B.$('.qv');if(q)q.innerHTML=vitales();
 }
+
+/* ---------- guía en vivo: se ve mientras la mano se mueve, no al final ---------- */
+function guia(d){
+ const st=cur(),el=B.$('#qviva');if(!el)return;let t='',c='';const ps=d.ps,p=ps[ps.length-1],a=ps[0];
+ if(Q.diff==='guiado'&&need(st).includes(Q.tool)){
+  if(st.id==='piel'){const ys=ps.map(q=>q[1]),L=(Math.max(...ys)-Math.min(...ys))/30,dv=Math.max(...ps.map(q=>Math.abs(q[0]-400)));t=B.num(L,1)+' cm';c=dv>16?'mal':L>3.33?'mal':L>=2&&L<=3?'bien':'';if(dv>16)t+=' · fuera de la línea media';else if(L>3.33)t+=' · muy larga'}
+  else if(st.id==='piel_f'){const L=d2(a,p)/50;t=B.num(L,1)+' cm';c=L>=1.5&&L<=2.5?'bien':L>2.7?'mal':''}
+  else if(st.id==='susp'){const v=plen(ps)/Math.max(60,performance.now()-d.t),lim=CASOS[Q.caso].f.celo?.9:1.5,k=v/lim;t=k>1?'Muy rápido: así se desgarra':k>.6?'Cuidado, más lento':'Tensión pareja';c=k>1?'mal':k>.6?'':'bien'}
+  else if(FIB[st.id]&&plen(ps)>14){const b=angDiff(ang(a,p),FIB[st.id][0])<=28;t=b?'Siguiendo las fibras':'Cruzando las fibras';c=b?'bien':'mal'}
+  else if(['subcut','ampliar','sc','pielc'].includes(st.id)&&Q.s.inc){const k=Math.min(1,along(ps,incA(),incB(),20));t=Math.round(k*100)+' % de la herida';c=k>=.7?'bien':''}
+ }
+ if(c==='mal'&&el.className!=='qviva mal')tacto(25);el.className='qviva '+c;el.textContent=t;el.hidden=!t}
 
 /* ---------- puntero ---------- */
-function pt(e){const sv=B.$('#qx');const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const m=sv.getScreenCTM().inverse();const r=p.matrixTransform(m);return [Math.round(r.x),Math.round(r.y)]}
+function pt(e){const sv=B.$('#qx');const p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const m=sv.getScreenCTM().inverse();const r=p.matrixTransform(m);return [+r.x.toFixed(1),+r.y.toFixed(1)]}
 function bindStage(){
- const sv=B.$('#qx'),tr=B.$('#trail'),cu=B.$('#cur');
- sv.addEventListener('pointerdown',e=>{if(Q.fin||cur()?.kind==='choice')return;if(!Q.tool){B.toast('Primero elegí un instrumento de la bandeja.');return}e.preventDefault();sv.setPointerCapture(e.pointerId);drag={ps:[pt(e)],t:performance.now()};tr.setAttribute('points','')});
- sv.addEventListener('pointermove',e=>{const p=pt(e);if(Q.tool)cu.setAttribute('transform',`translate(${p[0]} ${p[1]})`);if(!drag)return;const l=drag.ps[drag.ps.length-1];if(d2(l,p)>3){drag.ps.push(p);tr.setAttribute('points',drag.ps.map(q=>q.join(',')).join(' '))}});
- const up=()=>{if(!drag)return;const ps=drag.ps,dur=performance.now()-drag.t;drag=null;setTimeout(()=>tr.setAttribute('points',''),250);
-  process(plen(ps)<10?{type:'tap',p:ps[0]}:{type:'drag',path:ps,dur})};
- sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',()=>{drag=null;tr.setAttribute('points','')});
- sv.addEventListener('pointerleave',()=>cu.setAttribute('transform','translate(-200 -200)'));
+ const sv=B.$('#qx'),tr=B.$('#trail'),cu=B.$('#cur'),pl=()=>sin3d;
+ sv.addEventListener('pointerdown',e=>{if(Q.fin||mostrando||cur()?.kind==='choice')return;oye();if(!Q.tool){B.toast('Primero elegí un instrumento de la bandeja.');return}e.preventDefault();try{sv.setPointerCapture(e.pointerId)}catch(x){}const p=pt(e);drag={ps:[p],t:performance.now()};if(con3d())C().abajo(p,Q.tool,e.pointerType==='touch');roce(1)});
+ sv.addEventListener('pointermove',e=>{if(mostrando)return;const L=e.getCoalescedEvents?.()||[],p=pt(e);if(con3d()&&!drag){C().donde(p);C().foco(e.pointerType!=='touch')}if(pl()&&Q.tool)cu.setAttribute('transform',`translate(${p[0]} ${p[1]})`);if(!drag)return;
+  for(const x of L.length?L:[e]){const q=pt(x),l=drag.ps[drag.ps.length-1];if(d2(l,q)>1.2){drag.ps.push(q);if(con3d())C().mueve(q)}}if(pl())tr.setAttribute('points',drag.ps.map(q=>q.join(',')).join(' '));guia(drag)});
+ const up=e=>{if(!drag)return;const ps=drag.ps,dur=performance.now()-drag.t,tactil=e.pointerType==='touch';drag=null;roce(0);B.$('#qviva').hidden=true;setTimeout(()=>tr.setAttribute('points',''),250);if(tactil&&con3d())C().foco(false);
+  // la gasa se puede usar siempre: secar no es un error
+  if(Q.tool==='gasas'&&!need(cur()).includes('gasas')){if(con3d()){C().seca(ps[ps.length-1]);C().arriba(true)}son('gasa');if(Q.bleed?.on){Q.msg={warn:1,m:'Secaste el campo y ahora se ve de dónde sale. Si vuelve a llenarse hay un vaso abierto: pinzalo en su origen.'};draw()}return}
+  const z=d2(pt0(ps),ps[ps.length-1]);process(plen(ps)<10&&z<10?{type:'tap',p:ps[0]}:{type:'drag',path:ps,dur})};const pt0=p=>p[0];
+ sv.addEventListener('pointerup',up);sv.addEventListener('pointercancel',()=>{if(!drag)return;drag=null;roce(0);B.$('#qviva').hidden=true;tr.setAttribute('points','');if(con3d())C().arriba(false)});
+ sv.addEventListener('pointerleave',()=>{cu.setAttribute('transform','translate(-200 -200)');if(!drag&&con3d())C().foco(false)});
 }
-function tray(){const t=B.$('#qtray');if(!t)return;t.innerHTML=TOOLS.map((id,i)=>`<button class="qtool" data-tool="${id}" aria-pressed="${Q.tool===id}" title="Tecla ${(i+1)%10}">${icon(id)}<span>${TN[id]}</span></button>`).join('');
- const cu=B.$('#cur');if(cu)cu.innerHTML=Q.tool?`<g transform="translate(-4 -40) scale(.5)" opacity=".85">${icon(Q.tool).replace('<svg','<svg width="120" height="44"')}</g>`:''}
+const FOTO={dedo:'mano',gasas:'gasa'};
+function tray(){const t=B.$('#qtray');if(!t)return;const pide=Q.diff==='guiado'&&cur()?need(cur()):[];
+ if(!t.children.length)t.innerHTML=TOOLS.map((id,i)=>`<button class="qtool" data-tool="${id}" title="Tecla ${(i+1)%10}"><img src="qx/${FOTO[id]||id}.webp" alt="" width="44" height="44" decoding="async"><span>${TN[id]}</span></button>`).join('');
+ t.querySelectorAll('.qtool').forEach(b=>{b.setAttribute('aria-pressed',Q.tool===b.dataset.tool);b.classList.toggle('pide',pide.includes(b.dataset.tool)&&!pide.includes(Q.tool))});
+ if(con3d())C().toma(Q.tool);
+ const cu=B.$('#cur');if(cu)cu.innerHTML=sin3d&&Q.tool?`<g transform="translate(-4 -40) scale(.5)" opacity=".85">${icon(Q.tool).replace('<svg','<svg width="120" height="44"')}</g>`:''}
 
 /* ---------- pantalla ---------- */
+let sin3d=false;
 function menu(m){
+ document.body.classList.remove('enq');C()?.carga().catch(()=>{});
  const run=saved();
- const last={tec:'L',diff:'guiado',...B.hot.qx,caso:'luna'};
- m.innerHTML=`<h1 class="pagehead">Quirófano</h1><p class="sub">Acá la cirugía se hace con las manos: elegís el instrumento de la bandeja y actuás sobre el campo. Tocá para pinzar o ligar; arrastrá para cortar, separar o traccionar. El campo reacciona: si cortás mal, sangra; si cortás las fibras, te lo dice.</p>
- ${run?`<div class="nextbar"><div><p class="kick">Cirugía en pausa</p><b>${CASOS[run.caso].n}, paso ${run.i+1} de ${run.list.length}</b></div><button class="btn" id="qseg">Seguir</button></div>`:''}<div class="setup"><section class="panel"><h2>Preparar la cirugía</h2>
- <div class="lbl">Técnica</div><div class="choices"><button class="choice" data-qt="L" aria-pressed="${last.tec==='L'}"><b>Línea media ventral</b><small>Referencias, piel, línea alba, gancho de Snook en un corte transversal.</small></button><button class="choice" data-qt="F" aria-pressed="${last.tec==='F'}"><b>Flanco izquierdo</b><small>Triángulo del flanco y separación de las tres capas musculares según sus fibras.</small></button></div>
- <div class="lbl">Paciente</div><div class="choices">${Object.entries(CASOS).map(([k,c])=>`<button class="choice" data-qc="${k}" aria-pressed="${last.caso===k}" ${k==='luna'?'':'disabled'}><b>${c.n}</b><small>${k==='luna'?'Sana, tejidos normales.':'Próximamente. '+(k==='canela'?'Vasos grandes y tejidos friables: hay que ligar el ligamento ancho.':'Grasa en el pedículo y en la membrana; solo línea media.')}</small></button>`).join('')}</div>
- <div class="lbl">Dificultad</div><div class="choices"><button class="choice" data-qd="guiado" aria-pressed="${last.diff==='guiado'}"><b>Guiada</b><small>Te marca dónde actuar y qué instrumento usar.</small></button><button class="choice" data-qd="real" aria-pressed="${last.diff==='real'}"><b>Realista</b><small>Sin marcas. Pueden salir intestino, sangrados o una gasa perdida.</small></button></div>
- <div class="acts"><button class="btn" id="qgo">Empezar la cirugía</button></div></section>
- <section class="panel"><h2>Cómo se opera acá</h2><ul class="bul"><li>Elegí el instrumento en la bandeja (o con las teclas 1 a 0).</li><li><b>Tocá</b> para tomar, pinzar, ligar o marcar.</li><li><b>Arrastrá</b> para cortar, separar, seguir el cuerno o traccionar. La dirección y la velocidad cuentan: un tirón brusco desgarra.</li><li>Si te trabás, «Ver cómo se hace» muestra el gesto correcto (descuenta 2 puntos).</li><li>El monitor reacciona: sangrados y tracciones suben la frecuencia cardiaca.</li></ul>
+ const last={tec:'L',diff:'guiado',desde:0,...B.hot.qx,caso:'luna'},P=PARTES(last.tec);
+ m.innerHTML=`<h1 class="pagehead">Quirófano</h1><p class="sub">Operás a Luna con tus manos: elegís el instrumento y el tejido responde mientras te movés.</p>
+ ${run?`<div class="nextbar"><div><p class="kick">Cirugía en pausa</p><b>${CASOS[run.caso].n}, paso ${run.i+1} de ${run.list.length}</b></div><div class="acts"><button class="btn" id="qseg">Seguir</button><button class="btn ghost" id="qcero">Reiniciar</button></div></div>`:''}<div class="setup"><section class="panel"><h2>Preparar la cirugía</h2>
+ <div class="lbl">Técnica</div><div class="choices"><button class="choice" data-qt="L" aria-pressed="${last.tec==='L'}"><b>Línea media ventral</b><small>Referencias, piel, línea alba y gancho de Snook.</small></button><button class="choice" data-qt="F" aria-pressed="${last.tec==='F'}"><b>Flanco izquierdo</b><small>Triángulo del flanco y tres capas musculares.</small></button></div>
+ <div class="lbl">Dificultad</div><div class="choices"><button class="choice" data-qd="guiado" aria-pressed="${last.diff==='guiado'}"><b>Guiada</b><small>Te marca dónde actuar, con qué, y te corrige mientras te movés.</small></button><button class="choice" data-qd="real" aria-pressed="${last.diff==='real'}"><b>Realista</b><small>Sin marcas. Pueden salir intestino, sangrados o una gasa perdida.</small></button></div>
+ <div class="lbl">Empezar desde</div><div class="qpartes">${P.map((p,i)=>`<button class="qparte" data-qp="${i}" aria-pressed="${last.desde===i}"><i>${i+1}</i><span><b>${p[2]}</b><small>${p[3]}</small></span></button>`).join('')}</div>
+ <div class="acts"><button class="btn" id="qgo">${last.desde?'Practicar desde acá':'Empezar la cirugía'}</button></div></section>
+ <section class="panel"><details class="wk"><summary>Cómo se opera acá</summary><ul class="bul"><li>Elegí el instrumento en la bandeja (o con las teclas 1 a 0).</li><li><b>Tocá</b> para tomar, pinzar, ligar o marcar.</li><li><b>Arrastrá</b> para cortar, separar, seguir el cuerno o traccionar. La dirección y la velocidad cuentan: un tirón brusco desgarra.</li><li>Con la gasa podés secar el campo cuando quieras.</li><li>Si te trabás, «Ver cómo se hace» muestra el gesto correcto (descuenta 2 puntos).</li><li>El monitor reacciona: sangrados y tracciones suben la frecuencia cardiaca.</li><li>En los tres puntos de arriba podés reiniciar, volver al inicio de la parte o guardar y salir.</li></ul></details>
+ <details class="wk"><summary>Paciente</summary><div class="choices">${Object.entries(CASOS).map(([k,c])=>`<button class="choice" data-qc="${k}" aria-pressed="${last.caso===k}" ${k==='luna'?'':'disabled'}><b>${c.n}</b><small>${k==='luna'?'Sana, tejidos normales.':'Próximamente. '+(k==='canela'?'Vasos grandes y tejidos friables: hay que ligar el ligamento ancho.':'Grasa en el pedículo y en la membrana; solo línea media.')}</small></button>`).join('')}</div></details>
+ <details class="wk"><summary>Qué enseña y qué no</summary><p>Entrena el orden, las decisiones, la anatomía y a reconocer un error a tiempo. No reemplaza la fuerza ni el tacto de las manos: eso se aprende con práctica supervisada. Los tejidos y el instrumental son imágenes generadas con IA montadas en 3D, pendientes de revisión veterinaria.</p></details>
  <p class="mute">Mejores puntajes: línea media ${B.get('qxL',0)||'—'} · flanco ${B.get('qxF',0)||'—'}</p></section></div>`;
  const sel=Object.assign({},last);
- m.querySelectorAll('[data-qt],[data-qc],[data-qd]').forEach(b=>b.onclick=()=>{const k=b.dataset.qt?'tec':b.dataset.qc?'caso':'diff';sel[k]=b.dataset.qt||b.dataset.qc||b.dataset.qd;if(sel.caso==='mora')sel.tec='L';B.hot.qx=sel;menu(m)});
- B.$('#qgo').onclick=async()=>{if(run&&!await B.dialog('<h2>¿Empezar otra cirugía?</h2><p>Tenés una en pausa. Si empezás de nuevo, se pierde ese avance.</p>',[['Cancelar',null],['Empezar de nuevo',1]]))return;Q=newQ(sel.tec,sel.diff,sel.caso);B.hot.qx=sel;B.saveHot();room(m)};
+ m.querySelectorAll('[data-qt],[data-qc],[data-qd],[data-qp]').forEach(b=>b.onclick=()=>{const d=b.dataset,y=scrollY,ab=[...m.querySelectorAll('details')].map(x=>x.open);if(d.qp!=null)sel.desde=+d.qp;else sel[d.qt?'tec':d.qc?'caso':'diff']=d.qt||d.qc||d.qd;if(sel.caso==='mora')sel.tec='L';B.hot.qx=sel;menu(m);m.querySelectorAll('details').forEach((x,i)=>x.open=ab[i]);scrollTo(0,y)});
+ const otra=async()=>!run||await B.dialog('<h2>¿Empezar otra cirugía?</h2><p>Tenés una en pausa. Si empezás de nuevo, se pierde ese avance.</p>',[['Cancelar',null],['Empezar de nuevo',1]]);
+ B.$('#qgo').onclick=async()=>{if(!await otra())return;oye();const p=PARTES(sel.tec)[sel.desde||0];B.hot.qx=sel;B.saveHot();desde(sel.tec,sel.diff,sel.caso,p[0],p[1])};
+ if(run)B.$('#qcero').onclick=async()=>{if(!await reinicio())return;oye();desde(run.tec,run.diff,run.caso)};
 }
+const reinicio=()=>B.dialog('<h2>¿Reiniciar la cirugía?</h2><p>Vuelve al primer paso y se pierde el avance de esta. Tus puntajes anteriores quedan guardados.</p>',[['Cancelar',null],['Reiniciar',1]]);
+async function opciones(){
+ const q=Q,p=Q.solo?null:parteDe();const r=await B.dialog(`<h2>Pausa</h2><p>${Q.solo?'Práctica suelta de un paso.':`Vas por el paso ${Q.i+1} de ${Q.list.length}. El avance queda guardado.`}</p><label class="qsw"><input type="checkbox" id="qsn" ${A.on()?'checked':''}> Sonido del quirófano</label><label class="qsw"><input type="checkbox" id="qnm" ${Q.nom?'checked':''}> Nombres sobre el campo</label>`,[['Guardar y salir','salir'],['Reiniciar la cirugía','cero'],...(p?[[`Volver al inicio de «${p[2]}»`,'parte']]:[]),['Seguir operando',null]]);
+ if(Q!==q||!stage)return;
+ if(r==='parte'){const d=Q.err.length||Q.parcial;desde(q.tec,q.diff,q.caso,p[0],p[1]);if(d)B.toast('Volviste al inicio de esa parte.')}
+ else if(r==='cero'){if(await reinicio())desde(q.tec,q.diff,q.caso)}
+ else if(r==='salir')salir();else draw()}
+function salir(){stage=null;Q=null;fuera();menu(B.$('#app'));scrollTo(0,0)}
+function fuera(){cancelAnimationFrame(raf);clearInterval(tick);clearTimeout(latido);roce(0);ambiente(false);C()?.para();document.body.classList.remove('enq')}
+document.addEventListener('change',e=>{if(e.target.id==='qsn'){B.set('qson',e.target.checked?1:0);if(e.target.checked)oye();else ambiente(false)}if(e.target.id==='qnm'&&Q){Q.nom=e.target.checked?1:0;draw()}});
 function room(m){
- m.innerHTML=`<div class="qroom"><div class="qstage"><svg id="qx" viewBox="0 0 800 600" role="img" aria-label="Campo quirúrgico">${DEFS}<g id="scene"></g><g id="ghost"></g><g id="fx"></g><polyline id="trail" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round" points=""/><g id="cur" transform="translate(-200 -200)" pointer-events="none"></g></svg>
- <div class="qtray scroll" id="qtray" role="toolbar" aria-label="Bandeja de instrumental"></div></div><aside class="qhud" id="hud" aria-live="polite"></aside></div>`;
- stage=true;tray();bindStage();draw();clearInterval(tick);tick=setInterval(tickF,1000);
+ if(Q.nom==null)Q.nom=Q.diff==='guiado'?1:0;document.body.classList.add('enq');verTool='';
+ m.innerHTML=`<div class="qroom"><div class="qtop"><button class="qic" id="qpausa" aria-label="Pausa y opciones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button><div class="qn" id="qn"></div><button class="qic" id="qreset" aria-label="Reiniciar la cirugía"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg></button><div class="qlin"><i id="qbar"></i></div></div>
+ <div class="qstage" id="qstage"><svg id="qx" viewBox="0 0 800 600" role="img" aria-label="Campo quirúrgico">${DEFS}<g id="scene"></g><g id="ghost"></g><g id="fx"></g><g id="etq" pointer-events="none"></g><polyline id="trail" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round" points=""/><g id="cur" transform="translate(-200 -200)" pointer-events="none"></g></svg>
+ <div class="qmonm" aria-label="Monitor"><canvas id="qecg" width="150" height="40" aria-hidden="true"></canvas><div class="qv">${vitales()}</div></div><canvas id="qlupa" width="236" height="236" hidden aria-hidden="true"></canvas><div class="qviva" id="qviva" hidden></div><div class="qcarga" id="qcarga" hidden><b>Preparando el quirófano</b><div class="qlin"><i></i></div></div></div>
+ <aside class="qhud" id="hud" aria-live="polite"></aside><div class="qtray scroll" id="qtray" role="toolbar" aria-label="Bandeja de instrumental"></div></div>`;
+ stage=true;scrollTo(0,0);const q=Q,entra=()=>{C().monta(B.$('#qstage'),B.$('#qx'),B.$('#qlupa'))};if(con3d())entra();tray();bindStage();draw();startEcg();pip();ambiente(true);clearInterval(tick);tick=setInterval(tickF,1000);
+ if(!con3d()&&!sin3d){const c=B.$('#qcarga');c.hidden=false;const b=c.querySelector('i');(C()?C().carga(k=>b.style.width=k*100+'%'):Promise.reject()).then(()=>{if(!stage||!c.isConnected)return;c.hidden=true;entra();tray();draw()}).catch(e=>{sin3d=true;if(!stage||!c.isConnected)return;c.hidden=true;B.toast('Este equipo no pudo abrir el 3D: seguís con el dibujo.');tray();draw()})}
 }
-document.addEventListener('click',e=>{
+document.addEventListener('click',async e=>{
  if(B.current()!=='quirofano')return;
  const t=e.target.closest('button');if(!t||(!Q&&t.id!=='qseg'))return;
- if(t.dataset.tool){Q.tool=t.dataset.tool;tray();return}
+ if(t.dataset.tool){Q.tool=t.dataset.tool;oye();son('tomar',.8);tray();if(con3d())C().foco(false);return}
  if(t.dataset.ch!=null){choose(+t.dataset.ch);return}
+ if(t.dataset.rep!=null)return suelto(Q.err[+t.dataset.rep]);
  if(t.id==='qdemo')return demo();
  if(t.id==='qfin')return process({type:'fin'});
  if(t.id==='qundo'){Q.s.cl.bites.pop();Q.msg={ok:1,m:'Quitaste el último punto.'};draw();return}
- if(t.id==='qagain'){Q=newQ(Q.tec,Q.diff,Q.caso);room(B.$('#app'));return}
- if(t.id==='qseg'){Q=saved();if(Q)room(B.$('#app'));return}
- if(t.id==='qmenu'){Q=null;stage=null;clearInterval(tick);menu(B.$('#app'));return}
+ if(t.id==='qagain'){desde(Q.tec,Q.diff,Q.caso);return}
+ if(t.id==='qreset'){if(Q.fin||await reinicio()){const q=Q;desde(q.tec,q.diff,q.caso)}return}
+ if(t.id==='qfallas'){const l=[...new Map(Q.err.filter(REPETIBLE).map(x=>[x.id+x.side,x])).values()];return suelto(l[0],l.slice(1))}
+ if(t.id==='qrep')return suelto(Q.solo,Q.solo.cola);
+ if(t.id==='qsig')return suelto(Q.solo.cola[0],Q.solo.cola.slice(1));
+ if(t.id==='qseg'){Q=saved();if(Q){oye();room(B.$('#app'))}return}
+ if(t.id==='qpausa')return Q.fin?salir():opciones();
+ if(t.id==='qmenu')salir();
 });
 document.addEventListener('keydown',e=>{if(B.current()!=='quirofano'||!Q||Q.fin||/INPUT|TEXTAREA/.test(e.target.tagName))return;const n='1234567890'.indexOf(e.key);if(n>=0){Q.tool=TOOLS[n];tray()}});
-B.routes.quirofano={title:'Quirófano',render(m){stage=null;if(B.takeTab()==='seguir'&&(!Q||Q.fin))Q=saved();if(Q&&!Q.fin){room(m)}else{Q=null;menu(m)}},leave(){cancelAnimationFrame(raf);clearInterval(tick);stage=null}};
-B.qx={state:()=>Q};
+B.routes.quirofano={title:'Quirófano',render(m){stage=null;if(B.takeTab()==='seguir'&&(!Q||Q.fin))Q=saved();if(Q&&!Q.fin){room(m)}else{Q=null;menu(m)}},leave(){stage=null;fuera()}};
+B.qx={state:()=>Q,ir:(id,side,o={})=>desde(o.tec||'L',o.diff||'guiado','luna',id,side),PARTES};
 })();

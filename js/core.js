@@ -118,12 +118,13 @@ B.show=name=>{
  if(cur&&B.routes[cur]?.leave)try{B.routes[cur].leave()}catch(e){console.error('Al salir de '+cur,e)}
  cur=r;B.hot.route=r;snap();
  const pa=B.routes[r].parent,rz=raiz(r);B.$$('header [data-go]').forEach(b=>{b.dataset.go===r||b.dataset.go===rz?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});crumb(r,pa);
- B.pval?.(r);const m=app();m.innerHTML='';m.dataset.route=r;
- B.routes[r].render(m);
+ B.pval?.(r);B.antes?.();const m=app();m.innerHTML='';m.dataset.route=r;
+ B.routes[r].render(m);B.despues?.(r);
  document.title=(B.routes[r].title?B.routes[r].title+' · ':'')+'Bisturí';
  scrollTo({top:0});if(ya){m.tabIndex=-1;m.focus({preventScroll:true})}ya=true;
 };
 B.current=()=>cur;
+history.scrollRestoration='manual';
 /* al redibujar una pantalla, el teclado y el lector siguen en el mismo botón (o en el que ocupa su lugar) */
 const bots=()=>B.$$('#app button:not([disabled])');
 addEventListener('click',e=>{const b=e.target.closest?.('#app button');if(!b)return;const r=cur,i=bots().indexOf(b),d=b.id?'#'+CSS.escape(b.id):[...b.attributes].filter(a=>a.name.startsWith('data-')).map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join('');

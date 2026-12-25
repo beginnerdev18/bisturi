@@ -5,22 +5,25 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.sketchfab.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://media.sketchfab.com; media-src 'self' blob:; frame-src https://sketchfab.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bisturí</title>
-<meta name="claude:search" content="Curso práctico para estudiantes de veterinaria sobre la esterilización de gatas (ovariohisterectomía). Tiene una paciente, Luna, en once etapas de la consulta a su casa; ocho unidades; quirófano interactivo, modelos 3D del abdomen del gato, suturas, tejidos en fotos reales, simulador de anestesia, casos clínicos, repaso espaciado y progreso. Estilo clínico claro, en verde quirúrgico y salvia.">
+<meta name="claude:search" content="Curso práctico para estudiantes de veterinaria sobre la esterilización de gatas (ovariohisterectomía). Tiene una paciente, Luna, en once etapas de la consulta a su casa; ocho unidades; quirófano interactivo, modelos 3D del abdomen del gato, suturas, tejidos en fotos reales, simulador de anestesia, casos clínicos, repaso espaciado y progreso. Estilo de app de aprendizaje, violeta con coral, amarillo y menta; una gatita tricolor ayuda a encontrar cada cosa.">
 <meta name="description" content="Curso práctico e interactivo para aprender a esterilizar gatas, con modelos 3D, quirófano, casos y repaso.">
-<meta name="theme-color" content="#faf9f6">
+<meta name="theme-color" content="#6b3fe0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preload" href="fuentes/inter.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="fuentes/poppins.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/ruta.css">
+<link rel="stylesheet" href="css/diseno.css">
+<link rel="stylesheet" href="css/quirofano.css">
 </head>
 <body>
 <header><div class="bar">
-<button class="logo" data-go="inicio" aria-label="Bisturí, inicio"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 26 L20 10 l4 -2 l-2 4 L6 28z" fill="currentColor"/><path d="M20 10 l6 -6" stroke="#5bb5ac" stroke-width="3" stroke-linecap="round"/></svg>Bisturí</button>
-<nav id="nav" aria-label="Secciones"><button data-go="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20c0-5 12-3 12-8S6 9 6 4M6 20h.01M6 4h.01"/></svg><span>Mi ruta</span></button><button data-go="practicar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 14 10M14 10l5-6c2 3 1 6-2 9z"/></svg><span>Entrenar</span></button><button data-go="progreso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V9M19 20V4"/></svg><span>Mi progreso</span></button></nav>
-<div class="util"><button data-go="biblioteca">Biblioteca</button><button data-go="ajustes">Ajustes</button></div>
+<button class="logo" data-go="inicio" aria-label="Bisturí, inicio"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 26 L20 10 l4 -2 l-2 4 L6 28z" fill="currentColor"/><path d="M20 10 l6 -6" stroke="#ff7f86" stroke-width="3" stroke-linecap="round"/></svg>Bisturí</button>
+<nav id="nav" aria-label="Secciones"></nav>
+<div class="util"></div>
 </div></header>
 <div id="crumb" hidden></div>
 <div id="pval" role="note" hidden></div>
@@ -33,6 +36,7 @@
 <script defer src="js/pacientes.js"></script>
 <script defer src="js/quiz.js"></script>
 <script defer src="js/quirofano.js"></script>
+<script defer src="js/campo3d.js"></script>
 <script defer src="js/modelos.js"></script>
 <script defer src="js/atlas3d.js"></script>
 <script defer src="js/tecnica.js"></script>
@@ -45,6 +49,7 @@
 <script defer src="js/ruta2.js"></script>
 <script defer src="js/ruta3.js"></script>
 <script defer src="js/fichas.js"></script>
+<script defer src="js/guia.js"></script>
 <script defer src="js/main.js"></script>
 <script defer src="js/arranque.js"></script>
 </body>

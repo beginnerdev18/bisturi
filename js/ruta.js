@@ -151,5 +151,5 @@ function expediente(m){const P=B.PACIENTES.luna,s=B.ses(),ns=NOMBRES(),ok=ns.fil
  <p class="ai-note">Luna es una paciente simulada y su retrato fue generado con IA.</p>`;
  const b=B.$('#snew');if(b)b.onclick=async()=>{if(await B.dialog('<h2>¿Empezar una sesión nueva?</h2><p>Las etapas y el checklist arrancan vacíos. La sesión actual queda en el historial.</p>',[['Cancelar',null],['Empezar',1]])){B.sesNueva();ex=vi=0;B.show('expediente')}}}
 
-B.armarRuta=()=>{NOMBRES().forEach(n=>B.routes['e'+n]={title:ET[n].n,parent:'expediente',render:pagina(n)});B.routes.expediente={title:'Expediente de Luna',parent:'inicio',render:expediente}};
+B.armarRuta=()=>{NOMBRES().forEach(n=>B.routes['e'+n]={title:ET[n].n,parent:'expediente',render:pagina(n)});B.routes.expediente={title:'Expediente de Luna',parent:'aprender',render:expediente}};
 })();
